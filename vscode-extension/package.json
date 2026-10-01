@@ -142,13 +142,14 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "pnpm run package",
+    "vscode:prepublish": "pnpm run build:deps && pnpm run build:webview && pnpm run package",
     "vsix:package": "vsce package --no-dependencies",
-    "compile": "webpack",
+    "build:deps": "pnpm --filter \"backlens^...\" run build",
+    "build:webview": "pnpm --filter @backlens/web run build && node scripts/copyWebview.js",
+    "compile": "pnpm run build:deps && webpack",
     "watch": "webpack --watch",
     "package": "webpack --mode none --devtool hidden-source-map",
     "rebuild:sqlite": "electron-rebuild -f -w better-sqlite3 -m ./node_modules/better-sqlite3",
-    "prebuild": "pnpm --filter web build && node scripts/copyWebview.js",
     "compile-tests": "tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "pnpm run compile-tests && pnpm run compile && pnpm run lint",
