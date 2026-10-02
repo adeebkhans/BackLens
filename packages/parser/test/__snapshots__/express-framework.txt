@@ -1,0 +1,20 @@
+# files
+items.ts
+server.ts
+
+# symbols
+fn      items.ts::listItems  (L1)
+fn      server.ts::<anonymous@L7>  (L7)
+
+# calls
+server.ts::<anonymous@L7> -> [unresolved] res.json
+server.ts::<anonymous@L7> -> [unresolved] res.status
+server.ts::<anonymous@L7> -> items.ts::listItems
+server.ts::<top-level> -> [external express] express
+server.ts::<top-level> -> [external express] express.Router
+server.ts::<top-level> -> [external express] express.json
+server.ts::<top-level> -> [unresolved] app.listen
+server.ts::<top-level> -> [unresolved] app.use  x2
+server.ts::<top-level> -> [unresolved] router.get
+
+# stats: calls=10 resolved=1 external=3 unresolved=6

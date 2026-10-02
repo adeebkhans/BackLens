@@ -1,0 +1,13 @@
+# files
+repo.ts
+service.ts
+
+# symbols
+class   repo.ts::UserRepository  (L1)
+fn      service.ts::saveUser  (L3)
+method  repo.ts::UserRepository.save  (L2)
+
+# calls
+service.ts::saveUser -> repo.ts::UserRepository.save
+
+# stats: calls=1 resolved=1 external=0 unresolved=0

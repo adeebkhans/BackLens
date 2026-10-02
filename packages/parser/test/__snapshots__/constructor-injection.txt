@@ -1,0 +1,33 @@
+# files
+audit.ts
+contracts.ts
+controller.ts
+mailer.ts
+memoryRepo.ts
+service.ts
+
+# symbols
+class   audit.ts::AuditLog  (L1)
+class   controller.ts::AccountController  (L3)
+class   mailer.ts::Mailer  (L1)
+class   memoryRepo.ts::MemoryRepo  (L3)
+class   service.ts::AccountService  (L5)
+fn      controller.ts::<anonymous@L12>  (L12)
+method  audit.ts::AuditLog.record  (L2)
+method  controller.ts::AccountController.constructor  (L4)
+method  controller.ts::AccountController.handle  (L6)
+method  controller.ts::AccountController.handleMany  (L10)
+method  mailer.ts::Mailer.send  (L2)
+method  memoryRepo.ts::MemoryRepo.findById  (L4)
+method  service.ts::AccountService.constructor  (L9)
+method  service.ts::AccountService.open  (L13)
+
+# calls
+controller.ts::<anonymous@L12> -> [unresolved] open
+controller.ts::AccountController.handle -> [unresolved] open
+controller.ts::AccountController.handleMany -> [unresolved] ids.map
+service.ts::AccountService.open -> [unresolved] findById
+service.ts::AccountService.open -> [unresolved] record
+service.ts::AccountService.open -> [unresolved] send
+
+# stats: calls=6 resolved=0 external=0 unresolved=6

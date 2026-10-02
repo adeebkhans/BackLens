@@ -1,0 +1,23 @@
+# files
+a.ts
+b.ts
+c.ts
+models.ts
+
+# symbols
+class   models.ts::User  (L1)
+class   models.ts::UserService  (L7)
+fn      a.ts::saveA  (L5)
+fn      b.ts::saveB  (L5)
+fn      c.ts::useImportedStore  (L3)
+method  models.ts::User.save  (L2)
+method  models.ts::UserService.run  (L12)
+method  models.ts::UserService.save  (L8)
+
+# calls
+a.ts::saveA -> models.ts::User.save
+b.ts::saveB -> models.ts::UserService.save
+c.ts::useImportedStore -> models.ts::UserService.save
+models.ts::UserService.run -> models.ts::User.save
+
+# stats: calls=4 resolved=4 external=0 unresolved=0

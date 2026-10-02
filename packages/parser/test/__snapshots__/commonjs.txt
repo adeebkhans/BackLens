@@ -1,0 +1,13 @@
+# files
+lib.js
+main.js
+
+# symbols
+fn      lib.js::findUser  (L1)
+fn      main.js::run  (L3)
+
+# calls
+main.js::<top-level> -> [unresolved] require
+main.js::run -> lib.js::findUser
+
+# stats: calls=2 resolved=1 external=0 unresolved=1

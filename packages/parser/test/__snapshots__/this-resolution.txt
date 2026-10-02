@@ -1,0 +1,14 @@
+# files
+sample.ts
+
+# symbols
+class   sample.ts::Counter  (L1)
+fn      sample.ts::useCounter  (L11)
+method  sample.ts::Counter.increase  (L2)
+method  sample.ts::Counter.value  (L6)
+
+# calls
+sample.ts::Counter.increase -> sample.ts::Counter.value
+sample.ts::useCounter -> sample.ts::Counter.increase
+
+# stats: calls=2 resolved=2 external=0 unresolved=0

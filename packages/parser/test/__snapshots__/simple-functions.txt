@@ -1,0 +1,11 @@
+# files
+entry.ts
+
+# symbols
+fn      entry.ts::alpha  (L1)
+fn      entry.ts::beta  (L5)
+
+# calls
+entry.ts::alpha -> entry.ts::beta
+
+# stats: calls=1 resolved=1 external=0 unresolved=0

@@ -5,11 +5,15 @@
   "scripts": {
     "bootstrap": "pnpm install",
     "dev:parser": "pnpm --filter parser dev",
-    "build": "pnpm -w -s -r run build"
+    "build": "pnpm -w -s -r run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:update": "vitest run --update"
   },
   "devDependencies": {
     "@types/babel__parser": "^7.1.5",
-    "pnpm": "10.24.0"
+    "pnpm": "10.24.0",
+    "vitest": "^4.1.11"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

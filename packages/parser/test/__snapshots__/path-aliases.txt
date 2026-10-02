@@ -1,0 +1,25 @@
+# files
+src/app.ts
+src/legacy/duplicates.ts
+src/services/esm.ts
+src/utils/format.ts
+src/utils/index.ts
+
+# symbols
+fn      src/app.ts::render  (L6)
+fn      src/legacy/duplicates.ts::esmHelper  (L10)
+fn      src/legacy/duplicates.ts::formatDate  (L6)
+fn      src/legacy/duplicates.ts::slugify  (L2)
+fn      src/services/esm.ts::esmHelper  (L1)
+fn      src/utils/format.ts::formatDate  (L1)
+fn      src/utils/index.ts::slugify  (L1)
+
+# calls
+src/app.ts::render -> [external ./services/esm.js] esmHelper
+src/app.ts::render -> [external @/utils/format] formatDate
+src/app.ts::render -> [external @utils] slugify
+src/app.ts::render -> [external lodash] debounce
+src/utils/format.ts::formatDate -> [unresolved] String
+src/utils/index.ts::slugify -> [unresolved] s.toLowerCase
+
+# stats: calls=6 resolved=0 external=4 unresolved=2

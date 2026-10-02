@@ -1,0 +1,91 @@
+# files
+src/app.ts
+src/controllers/authController.ts
+src/controllers/userController.ts
+src/errors/AppError.ts
+src/index.ts
+src/repositories/userRepository.ts
+src/routes/authRoutes.ts
+src/routes/userRoutes.ts
+src/services/authService.ts
+src/services/emailService.ts
+src/services/userService.ts
+src/utils/crypto.ts
+src/utils/logger.ts
+src/utils/validator.ts
+
+# symbols
+class   src/errors/AppError.ts::AppError  (L1)
+class   src/services/userService.ts::UserService  (L7)
+fn      src/app.ts::createApp  (L5)
+fn      src/controllers/authController.ts::loginUser  (L4)
+fn      src/controllers/userController.ts::createAndGetUser  (L19)
+fn      src/controllers/userController.ts::createUser  (L5)
+fn      src/controllers/userController.ts::getUser  (L13)
+fn      src/index.ts::<anonymous@L5>  (L5)
+fn      src/repositories/userRepository.ts::<anonymous@L14>  (L14)
+fn      src/repositories/userRepository.ts::findUserByEmail  (L17)
+fn      src/repositories/userRepository.ts::findUserById  (L12)
+fn      src/repositories/userRepository.ts::saveUser  (L5)
+fn      src/routes/authRoutes.ts::registerAuthRoutes  (L4)
+fn      src/routes/userRoutes.ts::registerUserRoutes  (L5)
+fn      src/services/authService.ts::authenticateUser  (L5)
+fn      src/services/emailService.ts::sendWelcomeEmail  (L3)
+fn      src/services/userService.ts::createUserService  (L36)
+fn      src/services/userService.ts::getUserService  (L40)
+fn      src/utils/crypto.ts::hashPassword  (L1)
+fn      src/utils/logger.ts::logInfo  (L1)
+fn      src/utils/validator.ts::validateUserPayload  (L3)
+method  src/errors/AppError.ts::AppError.constructor  (L2)
+method  src/services/userService.ts::UserService.constructor  (L8)
+method  src/services/userService.ts::UserService.create  (L10)
+method  src/services/userService.ts::UserService.createAndGet  (L27)
+method  src/services/userService.ts::UserService.get  (L21)
+
+# calls
+src/app.ts::createApp -> [external express] express
+src/app.ts::createApp -> [external express] express.json
+src/app.ts::createApp -> [unresolved] app.use
+src/app.ts::createApp -> src/routes/authRoutes.ts::registerAuthRoutes
+src/app.ts::createApp -> src/routes/userRoutes.ts::registerUserRoutes
+src/controllers/authController.ts::loginUser -> [unresolved] res.json
+src/controllers/authController.ts::loginUser -> src/services/authService.ts::authenticateUser
+src/controllers/userController.ts::createAndGetUser -> [unresolved] res.json
+src/controllers/userController.ts::createAndGetUser -> src/services/userService.ts::UserService.createAndGet
+src/controllers/userController.ts::createAndGetUser -> src/utils/validator.ts::validateUserPayload
+src/controllers/userController.ts::createUser -> [unresolved] res.json
+src/controllers/userController.ts::createUser -> src/services/userService.ts::UserService.create
+src/controllers/userController.ts::createUser -> src/utils/validator.ts::validateUserPayload
+src/controllers/userController.ts::getUser -> [unresolved] res.json
+src/controllers/userController.ts::getUser -> src/services/userService.ts::getUserService
+src/errors/AppError.ts::AppError.constructor -> [unresolved] <anonymous>
+src/index.ts::<anonymous@L5> -> [unresolved] console.log
+src/index.ts::<top-level> -> [unresolved] app.listen
+src/index.ts::<top-level> -> src/app.ts::createApp
+src/repositories/userRepository.ts::<anonymous@L14> -> [unresolved] Number
+src/repositories/userRepository.ts::findUserByEmail -> [unresolved] fakeDb.find
+src/repositories/userRepository.ts::findUserByEmail -> src/utils/logger.ts::logInfo
+src/repositories/userRepository.ts::findUserById -> [unresolved] fakeDb.find
+src/repositories/userRepository.ts::findUserById -> src/utils/logger.ts::logInfo
+src/repositories/userRepository.ts::saveUser -> [unresolved] Date.now
+src/repositories/userRepository.ts::saveUser -> [unresolved] fakeDb.push
+src/repositories/userRepository.ts::saveUser -> src/utils/logger.ts::logInfo
+src/routes/authRoutes.ts::registerAuthRoutes -> [unresolved] app.post
+src/routes/userRoutes.ts::registerUserRoutes -> [unresolved] app.get
+src/routes/userRoutes.ts::registerUserRoutes -> [unresolved] app.post  x2
+src/services/authService.ts::authenticateUser -> src/repositories/userRepository.ts::findUserByEmail
+src/services/authService.ts::authenticateUser -> src/utils/crypto.ts::hashPassword
+src/services/emailService.ts::sendWelcomeEmail -> src/utils/logger.ts::logInfo
+src/services/userService.ts::UserService.create -> src/repositories/userRepository.ts::saveUser
+src/services/userService.ts::UserService.create -> src/services/emailService.ts::sendWelcomeEmail
+src/services/userService.ts::UserService.create -> src/utils/crypto.ts::hashPassword
+src/services/userService.ts::UserService.create -> src/utils/logger.ts::logInfo
+src/services/userService.ts::UserService.createAndGet -> src/services/userService.ts::UserService.create
+src/services/userService.ts::UserService.createAndGet -> src/services/userService.ts::UserService.get
+src/services/userService.ts::UserService.get -> src/repositories/userRepository.ts::findUserById
+src/services/userService.ts::UserService.get -> src/utils/logger.ts::logInfo
+src/services/userService.ts::createUserService -> src/services/userService.ts::UserService.create
+src/services/userService.ts::getUserService -> src/services/userService.ts::UserService.get
+src/utils/logger.ts::logInfo -> [unresolved] console.log
+
+# stats: calls=45 resolved=25 external=2 unresolved=18
