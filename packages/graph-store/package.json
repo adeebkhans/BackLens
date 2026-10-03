@@ -12,6 +12,7 @@
     "start": "node ./dist/index.js"
   },
   "dependencies": {
+    "@backlens/ir": "workspace:*",
     "better-sqlite3": "^8.7.0",
     "sql.js": "^1.13.0"
   },
