@@ -1,0 +1,21 @@
+# files
+api.ts
+helpers.ts
+use.ts
+
+# symbols
+fn      api.ts::fetchOne  (L5)
+fn      api.ts::load  (L2)
+fn      api.ts::refresh  (L8)
+fn      helpers.ts::createHelpers  (L1)
+fn      helpers.ts::format  (L2)
+fn      use.ts::render  (L4)
+
+# calls
+api.ts::load -> api.ts::fetchOne
+api.ts::refresh -> api.ts::load
+use.ts::render -> api.ts::refresh
+use.ts::render -> helpers.ts::createHelpers
+use.ts::render -> helpers.ts::format
+
+# stats: calls=5 resolved=5 external=0 unresolved=0

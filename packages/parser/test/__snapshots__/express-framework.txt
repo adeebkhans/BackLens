@@ -7,14 +7,14 @@ fn      items.ts::listItems  (L1)
 fn      server.ts::<anonymous@L7>  (L7)
 
 # calls
-server.ts::<anonymous@L7> -> [unresolved] res.json
-server.ts::<anonymous@L7> -> [unresolved] res.status
+server.ts::<anonymous@L7> -> [external express] res.status  {framework: express}
+server.ts::<anonymous@L7> -> [external express] res.status().json  {framework: express}
 server.ts::<anonymous@L7> -> items.ts::listItems
-server.ts::<top-level> -> [external express] express
-server.ts::<top-level> -> [external express] express.Router
-server.ts::<top-level> -> [external express] express.json
-server.ts::<top-level> -> [unresolved] app.listen
-server.ts::<top-level> -> [unresolved] app.use  x2
-server.ts::<top-level> -> [unresolved] router.get
+server.ts::<top-level> -> [external express] app.listen  {framework: express}
+server.ts::<top-level> -> [external express] app.use  {framework: express}  x2
+server.ts::<top-level> -> [external express] express  {framework: express}
+server.ts::<top-level> -> [external express] express.Router  {framework: express}
+server.ts::<top-level> -> [external express] express.json  {framework: express}
+server.ts::<top-level> -> [external express] router.get  {framework: express}
 
-# stats: calls=10 resolved=1 external=3 unresolved=6
+# stats: calls=10 resolved=1 external=9 unresolved=0

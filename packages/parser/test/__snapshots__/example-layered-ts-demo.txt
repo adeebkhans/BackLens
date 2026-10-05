@@ -16,8 +16,8 @@ method  src/services/UserService.ts::UserService.constructor  (L4)
 method  src/services/UserService.ts::UserService.getUserProfile  (L6)
 
 # calls
-src/controllers/UserController.ts::UserController.handleGetUser -> [unresolved] getUserProfile
+src/controllers/UserController.ts::UserController.handleGetUser -> src/services/UserService.ts::UserService.getUserProfile
 src/index.ts::<top-level> -> src/controllers/UserController.ts::UserController.handleGetUser
-src/services/UserService.ts::UserService.getUserProfile -> [unresolved] findById
+src/services/UserService.ts::UserService.getUserProfile -> src/repositories/InMemoryUserRepository.ts::InMemoryUserRepository.findById
 
-# stats: calls=3 resolved=1 external=0 unresolved=2
+# stats: calls=3 resolved=3 external=0 unresolved=0

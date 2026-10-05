@@ -17,7 +17,7 @@ method  models.ts::UserService.save  (L8)
 # calls
 a.ts::saveA -> models.ts::User.save
 b.ts::saveB -> models.ts::UserService.save
-c.ts::useImportedStore -> models.ts::UserService.save
-models.ts::UserService.run -> models.ts::User.save
+c.ts::useImportedStore -> models.ts::User.save
+models.ts::UserService.run -> models.ts::UserService.save
 
 # stats: calls=4 resolved=4 external=0 unresolved=0

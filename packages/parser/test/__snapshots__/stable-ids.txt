@@ -6,6 +6,7 @@ fn      module.ts::<anonymous@L14>  (L14)
 fn      module.ts::<anonymous@L3>  (L3)
 fn      module.ts::fetch  (L9)
 fn      module.ts::helper  (L2)
+fn      module.ts::named  (L4)
 fn      module.ts::outer  (L1)
 
 # calls

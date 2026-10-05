@@ -23,11 +23,11 @@ method  service.ts::AccountService.constructor  (L9)
 method  service.ts::AccountService.open  (L13)
 
 # calls
-controller.ts::<anonymous@L12> -> [unresolved] open
-controller.ts::AccountController.handle -> [unresolved] open
+controller.ts::<anonymous@L12> -> service.ts::AccountService.open
+controller.ts::AccountController.handle -> service.ts::AccountService.open
 controller.ts::AccountController.handleMany -> [unresolved] ids.map
-service.ts::AccountService.open -> [unresolved] findById
-service.ts::AccountService.open -> [unresolved] record
-service.ts::AccountService.open -> [unresolved] send
+service.ts::AccountService.open -> audit.ts::AuditLog.record
+service.ts::AccountService.open -> mailer.ts::Mailer.send
+service.ts::AccountService.open -> memoryRepo.ts::MemoryRepo.findById
 
-# stats: calls=6 resolved=0 external=0 unresolved=6
+# stats: calls=6 resolved=5 external=0 unresolved=1

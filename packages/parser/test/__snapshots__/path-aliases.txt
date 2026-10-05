@@ -15,11 +15,11 @@ fn      src/utils/format.ts::formatDate  (L1)
 fn      src/utils/index.ts::slugify  (L1)
 
 # calls
-src/app.ts::render -> [external ./services/esm.js] esmHelper
-src/app.ts::render -> [external @/utils/format] formatDate
-src/app.ts::render -> [external @utils] slugify
 src/app.ts::render -> [external lodash] debounce
-src/utils/format.ts::formatDate -> [unresolved] String
+src/app.ts::render -> src/services/esm.ts::esmHelper
+src/app.ts::render -> src/utils/format.ts::formatDate
+src/app.ts::render -> src/utils/index.ts::slugify
+src/utils/format.ts::formatDate -> [external builtin] String
 src/utils/index.ts::slugify -> [unresolved] s.toLowerCase
 
-# stats: calls=6 resolved=0 external=4 unresolved=2
+# stats: calls=6 resolved=3 external=2 unresolved=1

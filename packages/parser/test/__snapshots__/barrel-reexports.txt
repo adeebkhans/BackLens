@@ -14,10 +14,10 @@ fn      lib/math.ts::add  (L1)
 fn      lib/strings.ts::shout  (L1)
 
 # calls
-app.ts::main -> [unresolved] String
-app.ts::main -> [unresolved] now
-app.ts::main -> [unresolved] shout
-app.ts::main -> [unresolved] sum
+app.ts::main -> [external builtin] String
+app.ts::main -> lib/clock.ts::currentTime
+app.ts::main -> lib/math.ts::add
+app.ts::main -> lib/strings.ts::shout
 lib/strings.ts::shout -> [unresolved] s.toUpperCase
 
-# stats: calls=5 resolved=0 external=0 unresolved=5
+# stats: calls=5 resolved=3 external=1 unresolved=1

@@ -17,10 +17,10 @@ method  userRepo.ts::UserRepo.findAll  (L12)
 
 # calls
 base.ts::BaseRepo.findAll -> base.ts::BaseRepo.query
-use.ts::listUsers -> [unresolved] repo.count
+use.ts::listUsers -> base.ts::BaseRepo.count
 use.ts::listUsers -> userRepo.ts::UserRepo.findActive
-userRepo.ts::UserRepo.constructor -> [unresolved] <anonymous>
-userRepo.ts::UserRepo.findActive -> [unresolved] this.query
-userRepo.ts::UserRepo.findAll -> [unresolved] findAll
+userRepo.ts::UserRepo.constructor -> base.ts::BaseRepo.constructor
+userRepo.ts::UserRepo.findActive -> base.ts::BaseRepo.query
+userRepo.ts::UserRepo.findAll -> base.ts::BaseRepo.findAll
 
-# stats: calls=6 resolved=2 external=0 unresolved=4
+# stats: calls=6 resolved=6 external=0 unresolved=0

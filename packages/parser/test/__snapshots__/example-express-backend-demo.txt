@@ -43,36 +43,36 @@ method  src/services/userService.ts::UserService.createAndGet  (L27)
 method  src/services/userService.ts::UserService.get  (L21)
 
 # calls
-src/app.ts::createApp -> [external express] express
-src/app.ts::createApp -> [external express] express.json
-src/app.ts::createApp -> [unresolved] app.use
+src/app.ts::createApp -> [external express] app.use  {framework: express}
+src/app.ts::createApp -> [external express] express  {framework: express}
+src/app.ts::createApp -> [external express] express.json  {framework: express}
 src/app.ts::createApp -> src/routes/authRoutes.ts::registerAuthRoutes
 src/app.ts::createApp -> src/routes/userRoutes.ts::registerUserRoutes
-src/controllers/authController.ts::loginUser -> [unresolved] res.json
+src/controllers/authController.ts::loginUser -> [external express] res.json  {framework: express}
 src/controllers/authController.ts::loginUser -> src/services/authService.ts::authenticateUser
-src/controllers/userController.ts::createAndGetUser -> [unresolved] res.json
+src/controllers/userController.ts::createAndGetUser -> [external express] res.json  {framework: express}
 src/controllers/userController.ts::createAndGetUser -> src/services/userService.ts::UserService.createAndGet
 src/controllers/userController.ts::createAndGetUser -> src/utils/validator.ts::validateUserPayload
-src/controllers/userController.ts::createUser -> [unresolved] res.json
+src/controllers/userController.ts::createUser -> [external express] res.json  {framework: express}
 src/controllers/userController.ts::createUser -> src/services/userService.ts::UserService.create
 src/controllers/userController.ts::createUser -> src/utils/validator.ts::validateUserPayload
-src/controllers/userController.ts::getUser -> [unresolved] res.json
+src/controllers/userController.ts::getUser -> [external express] res.json  {framework: express}
 src/controllers/userController.ts::getUser -> src/services/userService.ts::getUserService
-src/errors/AppError.ts::AppError.constructor -> [unresolved] <anonymous>
-src/index.ts::<anonymous@L5> -> [unresolved] console.log
-src/index.ts::<top-level> -> [unresolved] app.listen
+src/errors/AppError.ts::AppError.constructor -> [external builtin] super
+src/index.ts::<anonymous@L5> -> [external builtin] console.log
+src/index.ts::<top-level> -> [unresolved] app.listen  {framework: express}
 src/index.ts::<top-level> -> src/app.ts::createApp
-src/repositories/userRepository.ts::<anonymous@L14> -> [unresolved] Number
+src/repositories/userRepository.ts::<anonymous@L14> -> [external builtin] Number
 src/repositories/userRepository.ts::findUserByEmail -> [unresolved] fakeDb.find
 src/repositories/userRepository.ts::findUserByEmail -> src/utils/logger.ts::logInfo
 src/repositories/userRepository.ts::findUserById -> [unresolved] fakeDb.find
 src/repositories/userRepository.ts::findUserById -> src/utils/logger.ts::logInfo
-src/repositories/userRepository.ts::saveUser -> [unresolved] Date.now
+src/repositories/userRepository.ts::saveUser -> [external builtin] Date.now
 src/repositories/userRepository.ts::saveUser -> [unresolved] fakeDb.push
 src/repositories/userRepository.ts::saveUser -> src/utils/logger.ts::logInfo
-src/routes/authRoutes.ts::registerAuthRoutes -> [unresolved] app.post
-src/routes/userRoutes.ts::registerUserRoutes -> [unresolved] app.get
-src/routes/userRoutes.ts::registerUserRoutes -> [unresolved] app.post  x2
+src/routes/authRoutes.ts::registerAuthRoutes -> [external express] app.post  {framework: express}
+src/routes/userRoutes.ts::registerUserRoutes -> [external express] app.get  {framework: express}
+src/routes/userRoutes.ts::registerUserRoutes -> [external express] app.post  {framework: express}  x2
 src/services/authService.ts::authenticateUser -> src/repositories/userRepository.ts::findUserByEmail
 src/services/authService.ts::authenticateUser -> src/utils/crypto.ts::hashPassword
 src/services/emailService.ts::sendWelcomeEmail -> src/utils/logger.ts::logInfo
@@ -86,6 +86,6 @@ src/services/userService.ts::UserService.get -> src/repositories/userRepository.
 src/services/userService.ts::UserService.get -> src/utils/logger.ts::logInfo
 src/services/userService.ts::createUserService -> src/services/userService.ts::UserService.create
 src/services/userService.ts::getUserService -> src/services/userService.ts::UserService.get
-src/utils/logger.ts::logInfo -> [unresolved] console.log
+src/utils/logger.ts::logInfo -> [external builtin] console.log
 
-# stats: calls=45 resolved=25 external=2 unresolved=18
+# stats: calls=45 resolved=25 external=16 unresolved=4
