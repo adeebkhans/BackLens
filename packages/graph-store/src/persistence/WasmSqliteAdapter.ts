@@ -5,6 +5,28 @@ type SqlJsDatabase = any;
 type SqlJsStatement = any;
 
 /**
+ * Node's require, hidden from webpack (it must load files copied next to the bundle at runtime).
+ * Falls back to createRequire where `require` isn't in scope (ESM loaders such as test runners).
+ */
+async function runtimeRequire(): Promise<NodeJS.Require> {
+    try {
+        return eval('require');
+    } catch {
+        const { createRequire } = await import('module');
+        return createRequire(__filename);
+    }
+}
+
+/** Path of a file from the installed sql.js package, or null when it isn't installed (e.g. in the VSIX). */
+function installedSqlJsFile(nodeRequire: NodeJS.Require, file: string): string | null {
+    try {
+        return nodeRequire.resolve(`sql.js/dist/${file}`);
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Wrapper around sql.js Statement to match IStatement interface.
  * sql.js uses a different API than better-sqlite3, so we adapt it here.
  * sql.js requires manual  memory management (freeing statements), which we handle in this wrapper.
@@ -149,15 +171,18 @@ export class WasmSqliteAdapter implements IDatabase {
         // Load the sql.js JS loader from copied extension assets at runtime.
         // This avoids bundling sql.js into a webpack chunk that is fragile in VS Code workers.
         if (fs && pathModule) {
+            const nodeRequire = await runtimeRequire();
             const possibleLoaderPaths = [
                 pathModule.join(__dirname, 'sql-wasm.js'),
                 pathModule.join(__dirname, '..', 'sql-wasm.js'),
                 pathModule.join(__dirname, '..', '..', 'dist', 'sql-wasm.js'),
-            ];
+                // Outside the extension bundle (CLI, tests): the installed sql.js package
+                installedSqlJsFile(nodeRequire, 'sql-wasm.js'),
+            ].filter((p): p is string => !!p);
 
             for (const loaderPath of possibleLoaderPaths) {
                 if (fs.existsSync(loaderPath)) {
-                    const loaderModule = eval('require')(loaderPath);
+                    const loaderModule = nodeRequire(loaderPath);
                     // sql-wasm.js can be exposed as either a callable CommonJS export
                     // or a default-exported factory depending on how it is packaged.
                     initSqlJs =
@@ -192,7 +217,8 @@ export class WasmSqliteAdapter implements IDatabase {
                     pathModule.join(__dirname, 'sql-wasm.wasm'),
                     pathModule.join(__dirname, '..', 'sql-wasm.wasm'),
                     pathModule.join(__dirname, '..', '..', 'dist', 'sql-wasm.wasm'),
-                ];
+                    installedSqlJsFile(await runtimeRequire(), 'sql-wasm.wasm'),
+                ].filter((p): p is string => !!p);
 
                 for (const wasmPath of possibleWasmPaths) {
                     if (fs.existsSync(wasmPath)) {

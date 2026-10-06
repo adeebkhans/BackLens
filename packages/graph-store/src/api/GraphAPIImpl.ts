@@ -101,39 +101,44 @@ export class GraphAPIImpl implements GraphAPI {
 
   // Fuzzy search across node IDs, labels, and common metadata; also matches receiver aliases via edges
   searchNodes(q: string, options?: QueryOptions): GraphNode[] {
-    const like = `%${q}%`;
+    // Escape LIKE wildcards so "%" and "_" in the query match literally
+    const like = `%${q.replace(/[\\%_]/g, ch => `\\${ch}`)}%`;
     const lowerQ = q.toLowerCase();
+    type NodeRow = { id: string; type: string; label: string | null; meta: string | null };
 
-    // 1) Basic id/label LIKE search
-    const baseStmt = this.db.prepare(`SELECT id, type, label, meta FROM nodes WHERE id LIKE ? OR label LIKE ?`);
-    const baseRows = baseStmt.all(like, like) as { id: string; type: string; label: string | null; meta: string | null }[];
-    const byIdOrLabel = baseRows.map(r => ({ id: r.id, type: r.type, label: r.label, meta: r.meta ? JSON.parse(r.meta) : null }));
-
-    // Collect unique results by id
+    // Collect unique results by id: id/label matches first, then metadata matches
     const acc: Map<string, GraphNode> = new Map();
-    for (const n of byIdOrLabel) acc.set(n.id, n);
+    const metaMatches: GraphNode[] = [];
 
-    // 2) Metadata fields (moduleName, name) substring match
-    const allNodeStmt = this.db.prepare(`SELECT id, type, label, meta FROM nodes`);
-    const allNodeRows = allNodeStmt.all() as { id: string; type: string; label: string | null; meta: string | null }[];
-    for (const r of allNodeRows) {
+    // 1) id/label match, or metadata fields (moduleName, name) substring match.
+    //    `meta LIKE` narrows the scan in SQL; the JSON fields are verified here.
+    const nodeStmt = this.db.prepare(
+      `SELECT id, type, label, meta FROM nodes WHERE id LIKE ? ESCAPE '\\' OR label LIKE ? ESCAPE '\\' OR meta LIKE ? ESCAPE '\\'`
+    );
+    const nodeRows = nodeStmt.all(like, like, like) as NodeRow[];
+    for (const r of nodeRows) {
         const meta = r.meta ? JSON.parse(r.meta) : null;
+        const node = { id: r.id, type: r.type, label: r.label, meta };
+        if (r.id.toLowerCase().includes(lowerQ) || (r.label ?? '').toLowerCase().includes(lowerQ)) {
+            acc.set(r.id, node);
+            continue;
+        }
         const mName = meta?.moduleName;
         const name = meta?.name;
-        if (typeof mName === 'string' && mName.toLowerCase().includes(lowerQ)) {
-            acc.set(r.id, { id: r.id, type: r.type, label: r.label, meta });
-            continue;
-        }
-        if (typeof name === 'string' && name.toLowerCase().includes(lowerQ)) {
-            acc.set(r.id, { id: r.id, type: r.type, label: r.label, meta });
-            continue;
+        if ((typeof mName === 'string' && mName.toLowerCase().includes(lowerQ)) ||
+            (typeof name === 'string' && name.toLowerCase().includes(lowerQ))) {
+            metaMatches.push(node);
         }
     }
+    for (const n of metaMatches) acc.set(n.id, n);
 
-    // 3) Edge receiver alias match -> include destination nodes (e.g., 'jwt' -> external:jsonwebtoken)
-    const edgeStmt = this.db.prepare(`SELECT to_id, meta FROM edges WHERE type = 'call' OR type = 'method_call'`);
-    const edgeRows = edgeStmt.all() as { to_id: string; meta: string | null }[];
+    // 2) Edge receiver alias match -> include destination nodes (e.g., 'jwt' -> external:jsonwebtoken)
+    const edgeStmt = this.db.prepare(
+      `SELECT to_id, meta FROM edges WHERE (type = 'call' OR type = 'method_call') AND meta LIKE ? ESCAPE '\\'`
+    );
+    const edgeRows = edgeStmt.all(like) as { to_id: string; meta: string | null }[];
     for (const e of edgeRows) {
+        if (acc.has(e.to_id)) continue;
         const meta = e.meta ? JSON.parse(e.meta) : null;
         const receiver = meta?.receiver;
         const moduleName = meta?.moduleName;
@@ -146,9 +151,10 @@ export class GraphAPIImpl implements GraphAPI {
         }
     }
 
-    // 4) Return up to 20 results
-    const results = Array.from(acc.values()).slice(0, 20);
-    return options ? filterNodes(results as PersistNode[], options) : results;
+    // 3) Apply filters before limiting, so filtered-out nodes don't use up the 20 result slots
+    const results = Array.from(acc.values());
+    const filtered = options ? filterNodes(results as PersistNode[], options) : results;
+    return filtered.slice(0, 20);
   }
 
   // Get all nodes in the graph
