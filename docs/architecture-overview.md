@@ -42,8 +42,9 @@ Characteristics:
 
 ## Package Responsibilities
 
-- `packages/parser`: static extraction and IR generation.
-- `packages/graph-store`: graph model, persistence, traversal/path/hotspot queries.
+- `packages/ir`: the IR contract shared by analyzers and the graph store.
+- `packages/parser`: JavaScript/TypeScript analysis into IR, including language and framework rules (see [parser-design.md](parser-design.md)).
+- `packages/graph-store`: language-neutral graph model, persistence, traversal/path/hotspot queries.
 - `packages/core-api`: Fastify REST wrapper for graph-store.
 - `web`: graph exploration UI with provider abstraction.
 - `vscode-extension`: project lifecycle, analysis orchestration, webview integration.

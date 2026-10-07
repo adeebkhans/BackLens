@@ -1,12 +1,27 @@
 # Project Structure
 
-BackLens is a pnpm monorepo with five primary working areas.
+BackLens is a pnpm monorepo with six primary working areas.
+
+## packages/ir
+
+Purpose:
+
+- Define the IR (intermediate representation): the contract between language analyzers and the graph store.
+
+Used by:
+
+- parser (produces IR)
+- graph-store (consumes IR)
+
+Key entry points:
+
+- `packages/ir/src/index.ts`
 
 ## packages/parser
 
 Purpose:
 
-- Parse source files into IR (intermediate representation).
+- Analyze JavaScript/TypeScript projects into IR.
 
 Used by:
 
@@ -15,7 +30,11 @@ Used by:
 
 Key entry points:
 
-- `packages/parser/src/index.ts`
+- `packages/parser/src/index.ts` (`parseProject`)
+- `packages/parser/src/cli.ts` (writes `ir.json`)
+- `packages/parser/src/javascript/` (extraction, resolution, module resolution)
+
+Details: [parser-design.md](parser-design.md)
 
 ## packages/graph-store
 
