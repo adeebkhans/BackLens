@@ -30,6 +30,8 @@ export type ReceiverBase =
   | { kind: "import"; source: string; importedName: string }
   | { kind: "module-symbol"; name: string } // a module-scope value of this file, looked up in FileFacts.symbols
   | { kind: "global"; name: string } // no binding in scope
+  /** The value returned by another call, e.g. `getRepo()` in `getRepo().find()`. */
+  | { kind: "call"; call: CallShape; awaited: boolean }
   | { kind: "unknown" };
 
 export type CallTarget =
@@ -38,17 +40,13 @@ export type CallTarget =
   | { kind: "global"; name: string }
   /** Destructured from an unknown value (`const { helper } = makeHelpers()`): match by unique name. */
   | { kind: "by-name"; name: string }
-  /**
-   * base.path[0].path[1]...method(). `opaque` when the chain passes through something
-   * whose type can't be known statically (a call result or a computed property).
-   */
+  /** base.path[0].path[1]...method(). `opaque` when the chain passes through a computed property. */
   | { kind: "member"; base: ReceiverBase; path: string[]; opaque: boolean }
   | { kind: "super-constructor"; classId: string }
   | { kind: "unknown" };
 
-export type PendingCall = {
-  from: string;
-  line: number;
+/** A call as written: what is called and how. */
+export type CallShape = {
   type: IRCallType;
   calleeName: string | null;
   receiver: string | null;
@@ -57,10 +55,21 @@ export type PendingCall = {
   target: CallTarget;
 };
 
+export type PendingCall = CallShape & {
+  from: string;
+  line: number;
+};
+
+/**
+ * Declared (or `return new X()`-inferred) return type of a function or method.
+ * `awaited` is the type after `await`: T for Promise<T>, otherwise the same as `direct`.
+ */
+export type ReturnTypeInfo = { direct: string | null; awaited: string | null };
+
 export type ClassFacts = IRClass & {
   superTypeName: string | null;
   implementsNames: string[];
-  /** field name -> type name, from annotations, initializers and constructor assignments */
+  /** field name -> type name, from annotations, initializers, constructor assignments and getters */
   fieldTypes: Map<string, string>;
   /** method name -> method ID */
   methodIds: Map<string, string>;
@@ -73,6 +82,8 @@ export type FileFacts = {
   classes: ClassFacts[];
   methods: IRMethod[];
   calls: PendingCall[];
+  /** function/method ID -> return type (type names as written in this file) */
+  returnTypes: Map<string, ReturnTypeInfo>;
   symbols: Map<string, LocalSymbol>;
   exports: Map<string, ExportEntry>;
   /** Sources of `export * from "..."` */

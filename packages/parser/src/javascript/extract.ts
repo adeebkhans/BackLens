@@ -5,7 +5,7 @@ import * as traverseModule from "@babel/traverse";
 import type { Binding, NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
 import type { IRFunction, IRMethod } from "@backlens/ir";
-import type { CallTarget, ClassFacts, ExportEntry, FileFacts, LocalSymbol, PendingCall, ReceiverBase } from "./facts";
+import type { CallShape, ClassFacts, ExportEntry, FileFacts, LocalSymbol, PendingCall, ReceiverBase, ReturnTypeInfo } from "./facts";
 import { toProjectPath } from "./files";
 import { UNTYPED_FRAMEWORK, UNTYPED_FRAMEWORK_RECEIVERS, frameworkForModule } from "./knowledge";
 
@@ -105,6 +105,54 @@ function typeNameOf(annotation: t.Node | null | undefined): string | null {
 /** `new Foo(...)` -> "Foo" */
 function newExpressionClass(node: t.Node | null | undefined): string | null {
   return t.isNewExpression(node) && t.isIdentifier(node.callee) ? node.callee.name : null;
+}
+
+/** T in `Promise<T>` / `PromiseLike<T>` (ignoring `| null` and `| undefined`). */
+function promisedTypeName(type: t.Node): string | null {
+  if (t.isTSUnionType(type)) {
+    const meaningful = type.types.filter((x) => !t.isTSNullKeyword(x) && !t.isTSUndefinedKeyword(x));
+    return meaningful.length === 1 ? promisedTypeName(meaningful[0]) : null;
+  }
+  if (!t.isTSTypeReference(type) || !t.isIdentifier(type.typeName)) return null;
+  if (type.typeName.name !== "Promise" && type.typeName.name !== "PromiseLike") return null;
+  const params = (type as any).typeParameters?.params ?? (type as any).typeArguments?.params;
+  return params?.[0] ? typeNameOf(params[0]) : null;
+}
+
+/** `X` when every `return` of the function itself is `new X(...)` (or the arrow body is). */
+function constructedReturnType(fn: t.Function): string | null {
+  if (!t.isBlockStatement(fn.body)) return newExpressionClass(fn.body);
+  const returned: Array<t.Node | null | undefined> = [];
+  const visit = (node: t.Node) => {
+    if (t.isFunction(node) || t.isClass(node)) return; // their returns belong to them
+    if (t.isReturnStatement(node)) returned.push(node.argument);
+    for (const key of t.VISITOR_KEYS[node.type] ?? []) {
+      const child = (node as any)[key];
+      if (Array.isArray(child)) for (const c of child) c && visit(c);
+      else if (child && typeof child.type === "string") visit(child);
+    }
+  };
+  for (const stmt of fn.body.body) visit(stmt);
+  const names = new Set(returned.map((arg) => newExpressionClass(arg)));
+  return names.size === 1 && !names.has(null) ? [...names][0] : null;
+}
+
+/** Declared return type of a function, or the class every `return new X()` builds. */
+function returnTypeOf(fn: t.Function): ReturnTypeInfo | null {
+  const annotation = fn.returnType;
+  if (t.isTSTypeAnnotation(annotation)) {
+    const direct = typeNameOf(annotation);
+    const awaited = promisedTypeName(annotation.typeAnnotation) ?? direct;
+    return direct || awaited ? { direct, awaited } : null;
+  }
+  const constructed = constructedReturnType(fn);
+  return constructed ? { direct: fn.async ? "Promise" : constructed, awaited: constructed } : null;
+}
+
+const MAX_CALL_DEPTH = 6;
+
+function emptyShape(): CallShape {
+  return { type: "call", calleeName: null, receiver: null, method: null, framework: null, target: { kind: "unknown" } };
 }
 
 /** `require("x")`, `require("x").y` and `const { y } = require("x")` -> import facts for `localName`. */
@@ -210,7 +258,9 @@ class FileExtractor {
   private readonly qualifiedByNode = new Map<t.Node, string>();
   private readonly usedIds = new Set<string>();
   /** Calls to functions in this file, linked once every function has an ID. */
-  private readonly localCallTargets: Array<{ call: PendingCall; fnNode: t.Node }> = [];
+  private readonly localCallTargets: Array<{ shape: CallShape; fnNode: t.Node }> = [];
+  /** Function/method ID -> declared or inferred return type */
+  private readonly returnTypes = new Map<string, ReturnTypeInfo>();
 
   constructor(private readonly absPath: string, rootBase: string) {
     this.file = toProjectPath(absPath, rootBase);
@@ -234,9 +284,9 @@ class FileExtractor {
     };
     traverse(ast as any, visitor as any);
 
-    for (const { call, fnNode } of this.localCallTargets) {
+    for (const { shape, fnNode } of this.localCallTargets) {
       const id = this.idOfFunctionNode(fnNode);
-      call.target = id ? { kind: "function", id } : { kind: "unknown" };
+      shape.target = id ? { kind: "function", id } : { kind: "unknown" };
     }
 
     const { symbols, exports, starExports } = this.collectModuleSymbols(ast.program);
@@ -247,6 +297,7 @@ class FileExtractor {
       classes: this.classes,
       methods: this.methods,
       calls: this.calls,
+      returnTypes: this.returnTypes,
       symbols,
       exports,
       starExports,
@@ -314,6 +365,11 @@ class FileExtractor {
         const methodName = keyName(member.key, t.isClassMethod(member) && member.computed);
         if (methodName !== null) this.addMethod(cls, member, methodName, member);
         if (t.isClassMethod(member) && member.kind === "constructor") this.collectConstructorFieldTypes(cls, member);
+        // Getters read like fields: `get repo(): Repo` types `this.repo`
+        if (methodName !== null && member.kind === "get" && !cls.fieldTypes.has(methodName)) {
+          const getterType = returnTypeOf(member)?.direct;
+          if (getterType) cls.fieldTypes.set(methodName, getterType);
+        }
       } else if (t.isClassProperty(member) || t.isClassPrivateProperty(member)) {
         const fieldName = keyName(member.key, t.isClassProperty(member) && member.computed);
         if (fieldName === null) continue;
@@ -342,6 +398,8 @@ class FileExtractor {
       this.methodIdByNode.set(n, id);
       this.qualifiedByNode.set(n, qualified);
     }
+    const returnType = t.isFunction(fnNode) ? returnTypeOf(fnNode) : null;
+    if (returnType && !this.returnTypes.has(id)) this.returnTypes.set(id, returnType);
   }
 
   /** Field types from `constructor(private repo: Repo)` and `this.x = new X()` / `this.x = typedParam`. */
@@ -396,6 +454,8 @@ class FileExtractor {
     const info: FunctionInfo = { id, name, qualifiedName: id.slice(prefix.length), node, emitted: false };
     this.functionInfo.set(node, info);
     this.qualifiedByNode.set(node, info.qualifiedName);
+    const returnType = returnTypeOf(node);
+    if (returnType) this.returnTypes.set(id, returnType);
 
     // Named functions are always nodes; anonymous ones only once they make a call
     // (or are a default export), which keeps trivial callbacks out of the graph.
@@ -418,131 +478,135 @@ class FileExtractor {
   /* ---------- Calls ---------- */
 
   private visitCall(path: NodePath<t.CallExpression | t.OptionalCallExpression>) {
-    const node = path.node;
-    const callee = node.callee;
-    const call: PendingCall = {
-      from: this.callerOf(path),
-      line: node.loc?.start.line ?? 0,
-      type: "call",
-      calleeName: null,
-      receiver: null,
-      method: null,
-      framework: null,
-      target: { kind: "unknown" },
-    };
+    const call: PendingCall = { from: this.callerOf(path), line: path.node.loc?.start.line ?? 0, ...emptyShape() };
+    this.analyzeCall(path, 0, call);
+    this.calls.push(call);
+  }
+
+  /**
+   * Describes what a call invokes. Fills `shape` in place: same-file targets are linked
+   * after the traversal, so the object must stay the one stored in the facts.
+   */
+  private analyzeCall(path: NodePath<t.CallExpression | t.OptionalCallExpression>, depth: number, shape: CallShape = emptyShape()) {
+    const callee = path.node.callee;
 
     if (t.isIdentifier(callee)) {
       const binding = path.scope.getBinding(callee.name);
       const info = describeBinding(binding);
-      call.calleeName = callee.name;
-      call.framework = frameworkOfBinding(binding, info);
-      if (info.kind === "none") call.target = { kind: "global", name: callee.name };
-      else if (info.kind === "import") call.target = { kind: "import", source: info.source, importedName: info.importedName };
-      else if (info.kind === "function") this.localCallTargets.push({ call, fnNode: info.node });
+      shape.calleeName = callee.name;
+      shape.framework = frameworkOfBinding(binding, info);
+      if (info.kind === "none") shape.target = { kind: "global", name: callee.name };
+      else if (info.kind === "import") shape.target = { kind: "import", source: info.source, importedName: info.importedName };
+      else if (info.kind === "function") this.localCallTargets.push({ shape, fnNode: info.node });
       else if (binding?.path.isVariableDeclarator() && t.isObjectPattern(binding.path.node.id)) {
-        call.target = { kind: "by-name", name: callee.name };
+        shape.target = { kind: "by-name", name: callee.name };
       }
     } else if (t.isSuper(callee)) {
       const classId = this.classIdForThis(path);
-      call.calleeName = "super";
-      if (classId) call.target = { kind: "super-constructor", classId };
+      shape.calleeName = "super";
+      if (classId) shape.target = { kind: "super-constructor", classId };
     } else if (t.isMemberExpression(callee) || t.isOptionalMemberExpression(callee)) {
       const method = keyName(callee.property, callee.computed);
-      call.type = "method_call";
-      call.calleeName = method;
-      call.method = method;
-      call.receiver = exprText(callee.object, true);
-      const receiver = this.analyzeReceiver(path, callee.object);
-      call.framework = receiver.framework;
-      call.target = { kind: "member", base: receiver.base, path: receiver.path, opaque: receiver.opaque };
+      shape.type = "method_call";
+      shape.calleeName = method;
+      shape.method = method;
+      shape.receiver = exprText(callee.object, true);
+      const receiver = this.analyzeReceiver(path.get("callee.object") as NodePath, depth);
+      shape.framework = receiver.framework;
+      shape.target = { kind: "member", base: receiver.base, path: receiver.path, opaque: receiver.opaque };
 
       // `this.other()` inside an object literal's method refers to a sibling member.
       const sibling = t.isThisExpression(callee.object) && method !== null && receiver.base.kind === "unknown"
         ? objectMemberForThis(path, method)
         : null;
-      if (sibling) this.localCallTargets.push({ call, fnNode: sibling });
+      if (sibling) this.localCallTargets.push({ shape, fnNode: sibling });
     }
-
-    this.calls.push(call);
+    return shape;
   }
 
-  /** Breaks a receiver expression into its base binding and the property path after it. */
-  private analyzeReceiver(path: NodePath, object: t.Node) {
+  /** Breaks a receiver expression into its base and the property path after it. */
+  private analyzeReceiver(start: NodePath, depth: number) {
     const segments: string[] = [];
     let opaque = false;
-    let node: t.Node = object;
+    let awaited = false;
     let base: ReceiverBase = { kind: "unknown" };
     let framework: string | null = null;
+    const result = () => ({ base, path: segments, opaque, framework });
 
+    let p: NodePath = start;
     for (;;) {
+      const node = p.node;
       if (t.isTSNonNullExpression(node) || t.isTSSatisfiesExpression(node)) {
-        node = node.expression;
+        p = p.get("expression") as NodePath;
       } else if (t.isTSAsExpression(node) || t.isTSTypeAssertion(node)) {
         const typeName = typeNameOf(node.typeAnnotation);
         if (typeName) {
           base = { kind: "typed", typeName }; // (value as UserService).save()
-          return { base, path: segments, opaque, framework };
+          return result();
         }
-        node = node.expression;
+        p = p.get("expression") as NodePath;
+      } else if (t.isAwaitExpression(node)) {
+        awaited = true; // (await loadRepo()).find()
+        p = p.get("argument") as NodePath;
       } else if (t.isMemberExpression(node) || t.isOptionalMemberExpression(node)) {
         const prop = keyName(node.property, node.computed);
         if (prop === null) opaque = true;
         else segments.unshift(prop);
-        node = node.object;
-      } else if (t.isCallExpression(node) || t.isOptionalCallExpression(node)) {
-        // The call's return type is unknown; keep walking only to learn the root binding.
-        opaque = true;
-        node = node.callee;
+        awaited = false; // an await outside a property access doesn't apply to the call below it
+        p = p.get("object") as NodePath;
       } else {
         break;
       }
     }
 
-    if (t.isThisExpression(node)) {
-      const classId = this.classIdForThis(path);
+    const node = p.node;
+    if (t.isCallExpression(node) || t.isOptionalCallExpression(node)) {
+      // getRepo().find(): typed by getRepo's return type in pass 2
+      if (depth < MAX_CALL_DEPTH) {
+        const inner = this.analyzeCall(p as NodePath<t.CallExpression>, depth + 1);
+        base = { kind: "call", call: inner, awaited };
+        framework = inner.framework;
+      }
+    } else if (t.isThisExpression(node)) {
+      const classId = this.classIdForThis(p);
       if (classId) base = { kind: "this", classId };
     } else if (t.isSuper(node)) {
-      const classId = this.classIdForThis(path);
+      const classId = this.classIdForThis(p);
       if (classId) base = { kind: "super", classId };
     } else if (t.isNewExpression(node) && t.isIdentifier(node.callee)) {
       base = { kind: "typed", typeName: node.callee.name }; // new Foo().bar()
     } else if (t.isIdentifier(node)) {
-      const binding = path.scope.getBinding(node.name);
+      const binding = p.scope.getBinding(node.name);
       const info = describeBinding(binding);
       if (info.kind === "none") base = { kind: "global", name: node.name };
       else if (info.kind === "import") base = { kind: "import", source: info.source, importedName: info.importedName };
       else if (info.kind === "typed") base = { kind: "typed", typeName: info.typeName };
       else if (info.kind === "class") base = { kind: "static", typeName: info.typeName };
       else if (info.kind === "value" && binding) {
-        // `const app = express()`: a value produced by an imported function. Its type is
-        // unknown (opaque), but when the import is a package, calls on it go into that package.
-        const origin = this.importedOrigin(binding, info.init);
-        if (origin) {
-          base = origin;
-          opaque = true;
-        } else if (binding.scope.path.isProgram()) {
-          base = { kind: "module-symbol", name: node.name }; // e.g. `const api = { ... }` in this file
-        }
+        const fromCall = this.callResultOf(binding, depth);
+        if (fromCall) base = fromCall; // const repo = getRepo()  /  const app = express()
+        else if (binding.scope.path.isProgram()) base = { kind: "module-symbol", name: node.name }; // `const api = { ... }`
       }
 
-      framework = frameworkOfBinding(binding, info);
+      framework = frameworkOfBinding(binding, info) ?? (base.kind === "call" ? base.call.framework : null);
       const classKnown = base.kind === "typed" || base.kind === "static";
       if (!framework && !classKnown && UNTYPED_FRAMEWORK_RECEIVERS.has(node.name)) framework = UNTYPED_FRAMEWORK;
     }
 
-    return { base, path: segments, opaque, framework };
+    return result();
   }
 
-  /**
-   * Import a value was created from: `express()`, `express.Router()`, `axios.create()`.
-   * Awaited results (`await db.query()`) are data rather than package objects, so they don't count.
-   */
-  private importedOrigin(binding: Binding, init: t.Node | null): ReceiverBase | null {
-    if (!t.isCallExpression(init) && !t.isNewExpression(init)) return null;
-    const root = rootIdentifier(init.callee);
-    if (!root) return null;
-    const origin = describeBinding(binding.path.scope.getBinding(root));
-    return origin.kind === "import" ? { kind: "import", source: origin.source, importedName: origin.importedName } : null;
+  /** For `const x = f()` or `const x = await f()`: the call that produced the value. */
+  private callResultOf(binding: Binding, depth: number): ReceiverBase | null {
+    if (depth >= MAX_CALL_DEPTH || !binding.path.isVariableDeclarator() || !t.isIdentifier(binding.path.node.id)) return null;
+    let init = binding.path.get("init") as NodePath;
+    let awaited = false;
+    if (init.isAwaitExpression()) {
+      awaited = true;
+      init = init.get("argument") as NodePath;
+    }
+    if (!init.isCallExpression() && !init.isOptionalCallExpression()) return null;
+    return { kind: "call", call: this.analyzeCall(init as NodePath<t.CallExpression>, depth + 1), awaited };
   }
 
   /* ---------- Module symbols & exports ---------- */

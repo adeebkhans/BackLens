@@ -1,5 +1,5 @@
 import { IR_VERSION, type IR, type IRCall, type IRClass, type IRFunction, type IRMethod } from "@backlens/ir";
-import type { CallTarget, ClassFacts, FileFacts, LocalSymbol, PendingCall } from "./facts";
+import type { CallShape, CallTarget, ClassFacts, FileFacts, LocalSymbol, ReturnTypeInfo } from "./facts";
 import { toProjectPath } from "./files";
 import { BUILTIN_MODULE, JS_BUILTIN_GLOBALS } from "./knowledge";
 import type { ModuleResolver } from "./moduleResolver";
@@ -49,6 +49,8 @@ export class ProjectLinker {
   private readonly implementations = new Map<string, string[]>();
   private readonly moduleCache = new Map<string, ModuleRef>();
   private readonly superCache = new Map<string, TypeTarget>();
+  /** function/method ID -> return type, with the file its type names are written in */
+  private readonly returnTypes = new Map<string, { facts: FileFacts; info: ReturnTypeInfo }>();
 
   constructor(
     private readonly files: Map<string, FileFacts>,
@@ -61,6 +63,7 @@ export class ProjectLinker {
         push(this.classesByName, cls.name, cls.id);
       }
       for (const fn of facts.functions) if (fn.name) push(this.functionsByName, fn.name, fn.id);
+      for (const [id, info] of facts.returnTypes) this.returnTypes.set(id, { facts, info });
     }
     for (const { cls, facts } of this.classes.values()) {
       for (const name of cls.implementsNames) {
@@ -95,7 +98,7 @@ export class ProjectLinker {
     const seen = new Set<string>();
     for (const facts of this.files.values()) {
       for (const call of facts.calls) {
-        const outcome = this.resolveCall(facts, call);
+        const outcome = this.resolveShape(facts, call, 0);
         const placeholder = `placeholder::${facts.file}::${call.calleeName ?? "anonymous"}::${call.line}`;
         const ir: IRCall = {
           from: call.from,
@@ -131,7 +134,7 @@ export class ProjectLinker {
 
   /* ---------- Calls ---------- */
 
-  private resolveCall(facts: FileFacts, call: PendingCall): Outcome {
+  private resolveShape(facts: FileFacts, call: CallShape, depth: number): Outcome {
     const target = call.target;
     switch (target.kind) {
       case "function":
@@ -154,13 +157,13 @@ export class ProjectLinker {
         return UNRESOLVED;
       }
       case "member":
-        return this.resolveMember(facts, call.method, target);
+        return this.resolveMember(facts, call.method, target, depth);
       default:
         return UNRESOLVED;
     }
   }
 
-  private resolveMember(facts: FileFacts, method: string | null, target: Extract<CallTarget, { kind: "member" }>): Outcome {
+  private resolveMember(facts: FileFacts, method: string | null, target: Extract<CallTarget, { kind: "member" }>, depth: number): Outcome {
     const base = target.base;
     const direct = target.path.length === 0 && !target.opaque && method !== null;
     let type: TypeTarget = null;
@@ -195,6 +198,9 @@ export class ProjectLinker {
       case "global":
         if (JS_BUILTIN_GLOBALS.has(base.name)) return { kind: "external", module: BUILTIN_MODULE };
         break;
+      case "call":
+        type = depth < MAX_DEPTH ? this.callResultType(facts, base.call, base.awaited, depth + 1) : null;
+        break;
     }
 
     // Anything reached through a package type is a call into that package.
@@ -210,6 +216,17 @@ export class ProjectLinker {
     }
     const methodId = this.findMethod(classId, method);
     return methodId ? { kind: "resolved", id: methodId } : UNRESOLVED;
+  }
+
+  /** Class of the value a call returns, from the callee's declared (or `new`-inferred) return type. */
+  private callResultType(facts: FileFacts, call: CallShape, awaited: boolean, depth: number): TypeTarget {
+    const outcome = this.resolveShape(facts, call, depth);
+    // Package calls return package objects (express(), res.status()); awaited package results are data.
+    if (outcome.kind === "external") return awaited ? null : outcome;
+    if (outcome.kind !== "resolved") return null;
+    const declared = this.returnTypes.get(outcome.id);
+    const typeName = declared && (awaited ? declared.info.awaited : declared.info.direct);
+    return declared && typeName ? this.typeFor(declared.facts, typeName) : null;
   }
 
   /** Follows `path` then `method` through namespaces and object literals; null when it leaves them. */

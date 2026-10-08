@@ -40,6 +40,16 @@ describe("IR document", () => {
     expect(json).toMatchObject({ receiver: "res.status()", external: true, moduleName: "express", framework: "express" });
   });
 
+  it("types call results by declared or new-inferred return types", async () => {
+    const ir = await parseProject(fixture("return-types"));
+    const finds = ir.calls.filter((c) => c.method === "find");
+    // Seven find() calls through returned values, all collapsed into one resolved edge
+    expect(finds.map((c) => c.to)).toEqual(["class:repo.ts:UserRepo.find"]);
+    expect(ir.calls.find((c) => c.method === "then")).toMatchObject({ external: true, moduleName: "builtin" });
+    // Awaited package results are data, not package objects
+    expect(ir.calls.find((c) => c.method === "map")).toMatchObject({ resolved: false, external: false });
+  });
+
   it("links classes to their superclass", async () => {
     const ir = await parseProject(fixture("inheritance"));
     const userRepo = ir.classes!.find((c) => c.name === "UserRepo")!;

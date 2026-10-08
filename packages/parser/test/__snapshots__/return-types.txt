@@ -1,0 +1,29 @@
+# files
+container.ts
+repo.ts
+use.ts
+
+# symbols
+class   container.ts::Container  (L3)
+class   repo.ts::UserRepo  (L1)
+fn      container.ts::makeRepo  (L20)
+fn      container.ts::makeRepoArrow  (L25)
+fn      use.ts::readRows  (L19)
+fn      use.ts::run  (L6)
+method  container.ts::Container.current  (L14)
+method  container.ts::Container.getRepo  (L6)
+method  container.ts::Container.loadRepo  (L10)
+method  repo.ts::UserRepo.find  (L2)
+
+# calls
+container.ts::makeRepo -> [external builtin] Math.random
+use.ts::readRows -> [external pg] pool.query
+use.ts::readRows -> [unresolved] result.rows.map
+use.ts::run -> [external builtin] c.loadRepo().then
+use.ts::run -> container.ts::Container.getRepo
+use.ts::run -> container.ts::Container.loadRepo
+use.ts::run -> container.ts::makeRepo
+use.ts::run -> container.ts::makeRepoArrow
+use.ts::run -> repo.ts::UserRepo.find
+
+# stats: calls=9 resolved=5 external=3 unresolved=1
