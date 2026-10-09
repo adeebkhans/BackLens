@@ -6,7 +6,7 @@ import type { Binding, NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
 import type { IRFunction, IRMethod } from "@backlens/ir";
 import type { CallShape, ClassFacts, ExportEntry, FileFacts, LocalSymbol, PendingCall, ReceiverBase, ReturnTypeInfo } from "./facts";
-import { toProjectPath } from "./files";
+import { toProjectPath } from "../shared/projectFiles";
 import { UNTYPED_FRAMEWORK, UNTYPED_FRAMEWORK_RECEIVERS, frameworkForModule } from "./knowledge";
 
 // @babel/traverse is CommonJS with a default export; unwrap it under both CJS and ESM loaders.

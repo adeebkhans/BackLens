@@ -1,6 +1,6 @@
 import { IR_VERSION, type IR, type IRCall, type IRClass, type IRFunction, type IRMethod } from "@backlens/ir";
 import type { CallShape, CallTarget, ClassFacts, FileFacts, LocalSymbol, ReturnTypeInfo } from "./facts";
-import { toProjectPath } from "./files";
+import { toProjectPath } from "../shared/projectFiles";
 import { BUILTIN_MODULE, JS_BUILTIN_GLOBALS } from "./knowledge";
 import type { ModuleResolver } from "./moduleResolver";
 

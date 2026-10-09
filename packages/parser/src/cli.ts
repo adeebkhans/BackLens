@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { parseProject } from "./index";
+import { analyzeProject } from "./index";
 
 /* ------------------ CLI Entrypoint ------------------ */
 
@@ -21,7 +21,7 @@ async function main() {
   }
 
   console.log("Parsing:", target);
-  const res = await parseProject(target);
+  const res = await analyzeProject(target);
   const outPath = path.join(process.cwd(), "ir.json");
   fs.writeFileSync(outPath, JSON.stringify(res, null, 2));
   console.log("Wrote IR to", outPath, "functions:", res.functions.length, "calls:", res.calls.length);

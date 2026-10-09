@@ -80,7 +80,10 @@ export type IRCall = {
 export type IR = {
   /** IR_VERSION of the analyzer that produced this document (absent in v1 documents). */
   version?: number;
-  /** Source language the analyzer handled, e.g. "javascript" (covers TypeScript). */
+  /**
+   * Source language the analyzer handled, e.g. "javascript" (covers TypeScript).
+   * Documents merged from several adapters join their languages with "+".
+   */
   language?: string;
   functions: IRFunction[];
   classes?: IRClass[];
@@ -90,3 +93,18 @@ export type IR = {
   /** Absolute path of the analyzed project root (for rehydrating relative paths). */
   sourceRoot?: string;
 };
+
+/**
+ * A language analyzer. BackLens lists the project's files once (honoring .gitignore),
+ * gives each file to the first adapter that handles it, and merges the resulting IR.
+ */
+export interface LanguageAdapter {
+  /** Stable identifier, used as the IR `language`, e.g. "javascript". */
+  id: string;
+  /** Human-readable name for messages, e.g. "JavaScript/TypeScript". */
+  displayName: string;
+  /** Whether this adapter analyzes the file (decided from its path). */
+  handles(filePath: string): boolean;
+  /** Analyzes the given files (absolute paths) of the project rooted at `root`. */
+  analyze(root: string, files: string[]): Promise<IR>;
+}

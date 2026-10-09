@@ -7,7 +7,7 @@
 // heavy computations block the "Event Loop." If we ran this code in the main extension
 // process, VS Code would completely freeze until analysis is done
 
-import { parseProject } from '@backlens/parser';
+import { analyzeProject } from '@backlens/parser';
 import { buildGraph } from '@backlens/graph-store/dist/core-ir-processor/buildGraph';
 import { saveGraphWasm } from '@backlens/graph-store/dist/persistence/saveToDB';
 
@@ -19,7 +19,9 @@ process.on('message', async (msg: any) => {
   try {
     // Send a message(s) BACK to the main process so it can update the UI progress bar.
     process.send?.({ type: 'progress', message: 'Parsing source files...', increment: 10 });
-    const ir = await parseProject(rootPath);
+    // Runs every language adapter that supports the project's files (honoring .gitignore).
+    // Throws a descriptive error when none does, which is reported to the user below.
+    const ir = await analyzeProject(rootPath);
 
     process.send?.({ type: 'progress', message: `Found ${ir.files.length} files...`, increment: 20 });
 
