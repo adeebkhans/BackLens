@@ -33,3 +33,18 @@ Field-level documentation is in [`src/index.ts`](src/index.ts).
 - The analyzer decides framework membership and sets `framework` on calls (e.g. `"express"`). The graph store doesn't guess.
 
 Bump `IR_VERSION` whenever the shape or meaning of a field changes.
+
+## Language adapters
+
+`LanguageAdapter` (also in [`src/index.ts`](src/index.ts)) is the plug-in contract for analyzers:
+
+```ts
+interface LanguageAdapter {
+  id: string;                          // also the IR `language`
+  displayName: string;
+  handles(filePath: string): boolean;  // which files it analyzes
+  analyze(root: string, files: string[]): Promise<IR>;
+}
+```
+
+`@backlens/parser`'s `analyzeProject` lists the project's files once (honoring `.gitignore`), gives each file to the first adapter that handles it, and merges the documents. Merged documents join their languages with `+` (e.g. `javascript+python`). See [docs/parser-design.md](../../docs/parser-design.md#language-adapters).

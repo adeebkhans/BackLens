@@ -21,7 +21,7 @@ Key entry points:
 
 Purpose:
 
-- Analyze JavaScript/TypeScript projects into IR.
+- Host the language adapters and turn projects into IR (JavaScript/TypeScript today).
 
 Used by:
 
@@ -30,9 +30,11 @@ Used by:
 
 Key entry points:
 
-- `packages/parser/src/index.ts` (`parseProject`)
+- `packages/parser/src/index.ts` (`analyzeProject`, `parseProject`)
+- `packages/parser/src/analyzeProject.ts` (adapter registry)
 - `packages/parser/src/cli.ts` (writes `ir.json`)
-- `packages/parser/src/javascript/` (extraction, resolution, module resolution)
+- `packages/parser/src/shared/` (file discovery, `.gitignore`)
+- `packages/parser/src/javascript/` (the JS/TS adapter: extraction, resolution, module resolution)
 
 Details: [parser-design.md](parser-design.md)
 

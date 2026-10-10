@@ -1,6 +1,6 @@
 # Parser Design
 
-How `packages/parser` turns a JavaScript/TypeScript project into BackLens IR, and what it can and can't resolve.
+How `packages/parser` turns a project into BackLens IR, how language adapters plug in, and what the JavaScript/TypeScript adapter can and can't resolve.
 
 ## Where the parser sits
 
@@ -8,16 +8,43 @@ How `packages/parser` turns a JavaScript/TypeScript project into BackLens IR, an
 source files ──► packages/parser ──► IR (packages/ir) ──► packages/graph-store ──► SQLite ──► UI
 ```
 
-The parser is the JavaScript/TypeScript analyzer. Its only output is an IR document, defined in `packages/ir/src/index.ts`. The graph store turns IR into nodes and edges and has no knowledge of the source language. Language and framework rules (for example, which calls belong to Express) live in the analyzer.
+The parser package hosts the language adapters. Its only output is an IR document, defined in `packages/ir/src/index.ts`. The graph store turns IR into nodes and edges and has no knowledge of the source language. Language and framework rules (for example, which calls belong to Express) live in each adapter.
+
+## Language adapters
+
+`analyzeProject(root)` (`src/analyzeProject.ts`) is the entry point used by the VS Code extension and the CLI:
+
+1. List the project's files once (see [File discovery](#file-discovery)).
+2. Give each file to the **first** adapter in `builtInAdapters` whose `handles(file)` returns true.
+3. Run each adapter that received files (`analyze(root, files)`) and merge the IR documents (`mergeIR`). IDs contain file paths, so documents never collide.
+4. If no adapter handles any file, throw `NoSupportedFilesError` ("BackLens currently analyzes: …").
+
+An adapter implements `LanguageAdapter` from `@backlens/ir`:
+
+```ts
+interface LanguageAdapter {
+  id: string;                 // also the IR `language`, e.g. "javascript"
+  displayName: string;        // used in messages, e.g. "JavaScript/TypeScript"
+  handles(filePath: string): boolean;
+  analyze(root: string, files: string[]): Promise<IR>;
+}
+```
+
+To add a language: create `src/<language>/` with an adapter that produces IR following the conventions in [packages/ir](../packages/ir/README.md), append it to `builtInAdapters`, and add fixtures and snapshots under `packages/parser/fixtures/`. The adapter owns both extraction and resolution for its language; the rest of BackLens needs no changes.
+
+The rest of this document describes the JavaScript/TypeScript adapter (`javascriptAdapter`).
 
 ## Layout
 
 | File | Responsibility |
 |---|---|
-| `src/index.ts` | Public API: `parseProject(rootPath)` |
+| `src/index.ts` | Public API: `analyzeProject`, `parseProject` (JS/TS only), adapters |
+| `src/analyzeProject.ts` | Adapter registry, file routing, IR merging |
 | `src/cli.ts` | CLI: writes `ir.json` for a folder |
-| `src/javascript/parseProject.ts` | Orchestrates the two passes |
-| `src/javascript/files.ts` | File discovery |
+| `src/shared/projectFiles.ts` | File discovery for all adapters |
+| `src/shared/gitignore.ts` | `.gitignore` matching |
+| `src/javascript/parseProject.ts` | The JS/TS adapter: orchestrates the two passes |
+| `src/javascript/files.ts` | Which files the JS/TS adapter handles |
 | `src/javascript/extract.ts` | Pass 1: per-file extraction |
 | `src/javascript/resolve.ts` | Pass 2: cross-file linking, IR output |
 | `src/javascript/moduleResolver.ts` | Import specifier → project file |
@@ -26,11 +53,12 @@ The parser is the JavaScript/TypeScript analyzer. Its only output is an IR docum
 
 ## File discovery
 
-`collectSourceFiles` walks the root in sorted order, so output is identical on every OS.
+`listProjectFiles` (shared by all adapters) walks the root in sorted order, so output is identical on every OS.
 
-- Extensions: `.ts .tsx .mts .cts .js .jsx .mjs .cjs`
-- Skipped folders: `node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.turbo`, `.cache`, `.vscode-test`, `.svelte-kit`
-- Skipped files: declaration files (`.d.ts`, `.d.mts`, `.d.cts`) and `.min.js`
+- `.gitignore` files are honored: those inside the project, and those above it up to the repository root when the project is a folder of a git repository. Supported syntax: comments, `!` negation, trailing `/` (directories only), leading or inner `/` (anchored), `*`, `?`, `[...]` and `**`.
+- Always skipped folders: `node_modules`, `.git`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.turbo`, `.cache`, `.vscode-test`, `.svelte-kit`, `__pycache__`, `.venv`, `venv`
+
+The JS/TS adapter then takes `.ts .tsx .mts .cts .js .jsx .mjs .cjs` files, except declaration files (`.d.ts`, `.d.mts`, `.d.cts`) and `.min.js`.
 
 ## AST parsing
 
@@ -45,11 +73,13 @@ One Babel traversal per file records:
   - initializers: `mailer = new Mailer()`
   - constructor parameter properties: `constructor(private repo: Repo)`
   - constructor assignments: `this.x = new X()` and `this.x = typedParam`
+  - getters: `get repo(): Repo`
 - **Methods**: class methods, private methods, and class-field functions (`handle = async () => {}`).
 - **Functions**: every other function. Named functions always become nodes. Anonymous functions become nodes only when they make a call (or are a default export), which keeps trivial callbacks out of the graph.
+- **Return types** of functions and methods: the declared type (`getRepo(): Repo`, with `Promise<T>` unwrapped for `await`), or `X` when every `return` is `new X(...)`.
 - **Calls** (including `a?.b()`), each with its caller, line, receiver text (`this.repo`, `res.status()`), and a structured **target**:
   - `foo()`: Babel scope analysis decides whether `foo` is a local function, an import, or a global.
-  - `recv.a.b.method()`: the receiver is split into a **base** and a **property path**. The base is `this`, `super`, a typed variable or parameter, a class (static call), an import, or a global. A chain through a call result or computed property is marked **opaque**, because its type can't be known statically.
+  - `recv.a.b.method()`: the receiver is split into a **base** and a **property path**. The base is `this`, `super`, a typed variable or parameter, a class (static call), an import, a global, or **another call's result** (`getRepo().find()`, `const repo = await loadRepo()`), which is analyzed the same way, recursively. A chain through a computed property is marked **opaque**.
   - `super(...)` calls.
 - **Module symbols and exports**: ESM imports and exports, re-exports (`export { a } from`, `export * from`, `export * as ns from`), default exports, `export =`, and CommonJS (`require`, `module.exports = …`, `exports.x = …`).
 - **Framework tags**: a receiver or callee that is imported from a framework package, typed with one of its types (`req: Request`), or created by it (`const app = express()`) is tagged with that framework. Untyped `req`/`res`/`next`/`app`/`router` receivers fall back to `express`.
@@ -65,6 +95,7 @@ One Babel traversal per file records:
 | `this.method()` | Enclosing class, then its superclasses |
 | `this.field.method()` | Field type → class → method, field by field along the path |
 | `typedVar.method()` / `new X().m()` / `(v as X).m()` | Annotated or constructed type → class → method |
+| `getRepo().find()` / `const repo = getRepo(); repo.find()` | The callee's return type → class → method (`await` unwraps `Promise<T>`) |
 | `Class.staticMethod()` | The class itself |
 | `ns.fn()` (`import * as ns`, `require`, default-exported objects) | The module's named export |
 | `api.load()` / `api.users.list()` on a module-level object literal (local or imported) | The member function |
@@ -78,7 +109,7 @@ Type names are resolved as written in their own file: through that file's import
 Outcomes:
 
 - **resolved**: `to` is a function or method ID.
-- **external**: the call goes into a package (`moduleName` is the package name, such as `lodash` for `lodash/debounce`), or into the JS runtime (`moduleName: "builtin"` for `console`, `JSON`, `Map`, `String`, …). Values created by a package call (`express()`, `axios.create()`) count as that package. Awaited results don't count.
+- **external**: the call goes into a package (`moduleName` is the package name, such as `lodash` for `lodash/debounce`), or into the JS runtime (`moduleName: "builtin"` for `console`, `JSON`, `Map`, `String`, …). Values returned by a package call (`express()`, `res.status()`) count as that package; awaited results (`await db.query()`) are data and don't.
 - **unresolved**: everything else. `to` is a placeholder.
 
 A last-resort fallback links an unresolved plain call to a function whose name is unique across the project.
@@ -109,12 +140,12 @@ Duplicates within a file get a `#2`, `#3`, … suffix. Unresolved and external t
 - `packages/parser/fixtures/<name>/`: one small project per behaviour.
 - `packages/parser/test/__snapshots__/<name>.txt`: readable snapshot of each fixture's resolved calls (also covers `examples/`).
 - `packages/parser/test/parser.test.ts`: targeted assertions (IDs, syntax coverage, module resolution).
+- `packages/parser/test/analyzeProject.test.ts`: file discovery (`.gitignore`) and the adapter registry.
 
 When parser behaviour changes, run `pnpm test`, review the snapshot diffs, then accept them with `pnpm test:update`.
 
 ## Known gaps
 
-- No type inference. Return types of calls are unknown, so `getRepo().find()` and `const api = getApi(); api.x()` stay unresolved. Using declared return types (`getApi(): Api`) is the natural next step.
+- Only declared return types (or `return new X()`) are used: an unannotated function returning another call's result or an object literal leaves its callers' receivers unresolved.
 - Interfaces with several implementations stay unresolved.
 - Dynamic dispatch, computed property calls and runtime-generated APIs.
-- Generated or minified files that aren't in an ignored folder are still parsed. `.gitignore` isn't read yet.

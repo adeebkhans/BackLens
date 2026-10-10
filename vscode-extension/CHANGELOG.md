@@ -16,6 +16,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Imported objects with the same variable name in different files no longer resolve to the wrong class.
 - Imports through barrel files (`export * from`, `export { x } from`), tsconfig path aliases (`@/…`), `.js` specifiers for `.ts` files and other packages of the same monorepo workspace now resolve, and they are no longer shown as external packages.
 - Calls on service objects (`userService.create()` with `export const userService = { create() {} }`) and `this.other()` inside object-literal methods now link to the function.
+- Calls on returned values now link when the function declares its return type or returns `new X()`: `getRepo().find()`, `const repo = await loadRepo(); repo.find()`, and getters (`this.current.find()`).
+- Files listed in `.gitignore` (including generated bundles) are no longer analyzed.
+- Analyzing a project with no supported source files now reports an error instead of producing an empty graph.
 - `.ts` files using `<Type>value` assertions are no longer skipped, and optional calls (`a?.b()`) are recorded.
 
 ### Changed
