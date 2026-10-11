@@ -1,8 +1,8 @@
 /**
  * BackLens IR (Intermediate Representation).
  *
- * The IR is the contract between language analyzers (packages/parser today,
- * other language adapters later) and the graph store. An analyzer reads a
+ * The IR is the contract between language analyzers (the adapters in
+ * packages/parser) and the graph store. An analyzer reads a
  * project and emits one IR document; the graph store turns it into nodes and
  * edges without knowing anything about the source language.
  *
@@ -13,10 +13,16 @@
  *     class     class:<file>:<ClassName>          e.g. class:src/user.ts:UserService
  *     method    class:<file>:<ClassName>.<name>   e.g. class:src/user.ts:UserService.create
  *   A `#<n>` suffix disambiguates duplicates inside one file.
+ *   Names of nested symbols are joined with dots: outer.inner, User.Meta.save
  * - A call made outside any function uses `<file>:TOPLEVEL` as its `from`.
  * - Unresolved and external call targets use a placeholder `to`:
  *     placeholder::<file>::<calleeName>::<line>
+ *
+ * ids.ts builds and parses these IDs; validate.ts checks a document against the contract.
  */
+
+export * from "./ids";
+export { validateIR } from "./validate";
 
 /** Bumped whenever the IR shape or its semantics change. */
 export const IR_VERSION = 2;

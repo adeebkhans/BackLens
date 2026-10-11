@@ -100,6 +100,13 @@ describe("buildGraph", () => {
     expect(node("class:src/user.ts:UserService").meta).toMatchObject({ extends: "class:src/user.ts:Base" });
   });
 
+  it("reads callee names containing '::' (Rust, C++) from placeholders", () => {
+    const to = "placeholder::src/app.ts::Vec::new::9";
+    const call = { from: "src/app.ts:TOPLEVEL", to, calleeName: "Vec::new", resolved: false, line: 9 };
+    const { nodes } = buildGraph({ ...ir, calls: [call] });
+    expect(nodes.find((n) => n.id === to)).toMatchObject({ label: "Vec::new()", meta: { file: "src/app.ts", calleeName: "Vec::new", line: 9 } });
+  });
+
   it("creates containment edges file -> class -> method and file -> function", () => {
     expect(edge("file:src/user.ts", "class:src/user.ts:UserService").type).toBe("contains");
     expect(edge("class:src/user.ts:UserService", "class:src/user.ts:UserService.save").type).toBe("contains");

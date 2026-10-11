@@ -1,4 +1,4 @@
-import type { IR, IRCall } from "@backlens/ir";
+import { parsePlaceholderId, parseTopLevelId, type IR, type IRCall } from "@backlens/ir";
 import { Graph, GraphNode, GraphEdge, FunctionNode, FileNode, ExternalNode, PlaceholderNode, ClassNode, MethodNode } from "./types";
 
 // -- IR types (input) --
@@ -98,9 +98,10 @@ export function buildGraph(ir: IR): Graph {
         // --- Determine Caller ('from') Node ---
         // call.from may be file:TOPLEVEL or a function/method/class id
         let fromNodeId = call.from;
-        if (call.from.endsWith(":TOPLEVEL")) {
+        const topLevelFile = parseTopLevelId(call.from);
+        if (topLevelFile !== null) {
             // Code outside any function: the caller is the File Node itself
-            fromNodeId = ensureFile(call.from.replace(/:TOPLEVEL$/, ""));
+            fromNodeId = ensureFile(topLevelFile);
         } else if (!nodes.has(fromNodeId)) {
             // Fallback: If the IR is corrupt and a function is missing, create a placeholder node
             addNode({
@@ -199,15 +200,9 @@ function callEdgeMeta(call: IRCall): Record<string, any> {
     return meta;
 }
 
-// Decode the placeholder ID structure: placeholder::<file>::<callee>::<line>
+// Node metadata for an unresolved or external call target
 function placeholderMeta(call: IRCall): Record<string, any> {
-    const meta: Record<string, any> = { placeholderId: call.to };
-    const parts = call.to.split("::");
-    if (parts.length >= 4) {
-        meta.file = parts[1];
-        meta.calleeName = parts[2];
-        meta.line = Number(parts[3]) || undefined;
-    }
+    const meta: Record<string, any> = { placeholderId: call.to, ...parsePlaceholderId(call.to) };
     if (call.receiver) meta.receiver = call.receiver;
     if (call.method) meta.method = call.method;
     if (call.framework) meta.framework = call.framework;
@@ -217,6 +212,6 @@ function placeholderMeta(call: IRCall): Record<string, any> {
 // Display label: receiver.method() for method calls, callee() otherwise
 function callLabel(call: IRCall): string {
     if (call.receiver && call.method) return `${call.receiver}.${call.method}()`;
-    const parts = call.to.split("::");
-    return parts.length >= 4 ? `${parts[2]}()` : call.to;
+    const placeholder = parsePlaceholderId(call.to);
+    return placeholder ? `${placeholder.calleeName}()` : call.to;
 }
