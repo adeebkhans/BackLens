@@ -1,11 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { validateIR } from "@backlens/ir";
 import { describe, expect, it } from "vitest";
-import { parseProject } from "../src/index";
+import { analyzeProject } from "../src/index";
 import { summarizeIR } from "./irSummary";
 
 /**
- * Golden snapshots of parser output for every fixture and example project.
+ * Golden snapshots of parser output for every fixture and example project, which must
+ * also follow the IR contract (validateIR). A new language is covered by adding fixtures.
  * Review the .txt diffs under __snapshots__ when parser behaviour changes,
  * then accept them with `pnpm test:update`.
  */
@@ -25,7 +27,8 @@ const projects = [
 describe("parser IR snapshots", () => {
   for (const project of projects) {
     it(project.name, async () => {
-      const ir = await parseProject(project.root);
+      const ir = await analyzeProject(project.root);
+      expect(validateIR(ir)).toEqual([]);
       await expect(summarizeIR(ir)).toMatchFileSnapshot(path.join("__snapshots__", `${project.name}.txt`));
     });
   }

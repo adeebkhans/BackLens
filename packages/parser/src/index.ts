@@ -4,5 +4,6 @@
  */
 export { analyzeProject, builtInAdapters, mergeIR, NoSupportedFilesError } from "./analyzeProject";
 export { analyzeJavaScript, javascriptAdapter, parseProject } from "./javascript/parseProject";
+export { languages, type LanguageId } from "./languages";
 export { listProjectFiles } from "./shared/projectFiles";
-export type { IR, IR as ParseResult, IRCall, IRClass, IRFunction, IRMethod, LanguageAdapter } from "@backlens/ir";
+export type { IR, IR as ParseResult, IRCall, IRClass, IRFunction, IRMethod, LanguageAdapter, LanguageInfo } from "@backlens/ir";

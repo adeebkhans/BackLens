@@ -4,9 +4,10 @@ import { parse, type ParserPlugin } from "@babel/parser";
 import * as traverseModule from "@babel/traverse";
 import type { Binding, NodePath } from "@babel/traverse";
 import * as t from "@babel/types";
-import type { IRFunction, IRMethod } from "@backlens/ir";
+import { topLevelId, type IRFunction, type IRMethod } from "@backlens/ir";
 import type { CallShape, ClassFacts, ExportEntry, FileFacts, LocalSymbol, PendingCall, ReceiverBase, ReturnTypeInfo } from "./facts";
 import { toProjectPath } from "../shared/projectFiles";
+import { SymbolIds } from "../shared/symbolIds";
 import { UNTYPED_FRAMEWORK, UNTYPED_FRAMEWORK_RECEIVERS, frameworkForModule } from "./knowledge";
 
 // @babel/traverse is CommonJS with a default export; unwrap it under both CJS and ESM loaders.
@@ -256,7 +257,7 @@ class FileExtractor {
   private readonly classByNode = new Map<t.Node, ClassFacts>();
   /** Function / method / class node -> qualified name used to build nested IDs */
   private readonly qualifiedByNode = new Map<t.Node, string>();
-  private readonly usedIds = new Set<string>();
+  private readonly ids: SymbolIds;
   /** Calls to functions in this file, linked once every function has an ID. */
   private readonly localCallTargets: Array<{ shape: CallShape; fnNode: t.Node }> = [];
   /** Function/method ID -> declared or inferred return type */
@@ -264,6 +265,7 @@ class FileExtractor {
 
   constructor(private readonly absPath: string, rootBase: string) {
     this.file = toProjectPath(absPath, rootBase);
+    this.ids = new SymbolIds(this.file);
   }
 
   run(): FileFacts {
@@ -304,14 +306,7 @@ class FileExtractor {
     };
   }
 
-  /* ---------- IDs ---------- */
-
-  private uniqueId(base: string): string {
-    let id = base;
-    for (let n = 2; this.usedIds.has(id); n++) id = `${base}#${n}`;
-    this.usedIds.add(id);
-    return id;
-  }
+  /* ---------- Names and IDs ---------- */
 
   private enclosingQualifiedName(path: NodePath): string {
     for (let p = path.parentPath; p; p = p.parentPath) {
@@ -345,7 +340,7 @@ class FileExtractor {
       node.id?.name ?? (holder?.isVariableDeclarator() && t.isIdentifier(holder.node.id) ? holder.node.id.name : "AnonymousClass");
 
     const cls: ClassFacts = {
-      id: this.uniqueId(`class:${this.file}:${name}`),
+      id: this.ids.class("", name).id,
       name,
       file: this.file,
       ...positions(node),
@@ -389,7 +384,7 @@ class FileExtractor {
     let id = cls.methodIds.get(methodName);
     if (!id) {
       // Accessor pairs (get/set) and overload-like duplicates share one method node.
-      id = `${cls.id}.${methodName}`;
+      id = this.ids.method(cls.id, methodName);
       cls.methodIds.set(methodName, id);
       this.methods.push({ id, name: methodName, className: cls.name, classId: cls.id, file: this.file, ...positions(member) });
     }
@@ -448,10 +443,8 @@ class FileExtractor {
 
     const name = functionName(path);
     const scope = this.enclosingQualifiedName(path);
-    const segment = functionSegment(path, name);
-    const prefix = `fn:${this.file}:`;
-    const id = this.uniqueId(prefix + (scope ? `${scope}.${segment}` : segment));
-    const info: FunctionInfo = { id, name, qualifiedName: id.slice(prefix.length), node, emitted: false };
+    const { id, qualifiedName } = this.ids.function(scope, functionSegment(path, name));
+    const info: FunctionInfo = { id, name, qualifiedName, node, emitted: false };
     this.functionInfo.set(node, info);
     this.qualifiedByNode.set(node, info.qualifiedName);
     const returnType = returnTypeOf(node);
@@ -472,7 +465,7 @@ class FileExtractor {
       const cls = this.classByNode.get(p.node);
       if (cls) return cls.id;
     }
-    return `${this.file}:TOPLEVEL`;
+    return topLevelId(this.file);
   }
 
   /* ---------- Calls ---------- */

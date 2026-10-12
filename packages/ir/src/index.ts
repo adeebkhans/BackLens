@@ -98,19 +98,27 @@ export type IR = {
   files: string[];
   /** Absolute path of the analyzed project root (for rehydrating relative paths). */
   sourceRoot?: string;
+  /** Problems to show the user, e.g. a language whose analysis failed while others succeeded. */
+  warnings?: string[];
 };
+
+/** What BackLens needs to know about a language before analyzing it. Must be cheap to load. */
+export interface LanguageInfo {
+  /** Stable identifier, used as the IR `language`, e.g. "javascript". */
+  id: string;
+  /** Human-readable name for messages, e.g. "JavaScript/TypeScript". */
+  displayName: string;
+  /** File names that mark a project root, e.g. "package.json". */
+  projectMarkers: readonly string[];
+  /** Whether this language's analyzer takes the file, decided from its project-relative path (forward slashes). */
+  handles(file: string): boolean;
+}
 
 /**
  * A language analyzer. BackLens lists the project's files once (honoring .gitignore),
  * gives each file to the first adapter that handles it, and merges the resulting IR.
  */
-export interface LanguageAdapter {
-  /** Stable identifier, used as the IR `language`, e.g. "javascript". */
-  id: string;
-  /** Human-readable name for messages, e.g. "JavaScript/TypeScript". */
-  displayName: string;
-  /** Whether this adapter analyzes the file (decided from its path). */
-  handles(filePath: string): boolean;
+export interface LanguageAdapter extends LanguageInfo {
   /** Analyzes the given files (absolute paths) of the project rooted at `root`. */
   analyze(root: string, files: string[]): Promise<IR>;
 }

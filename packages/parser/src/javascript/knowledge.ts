@@ -3,9 +3,6 @@
  * Kept here (not in the graph store) so each language adapter owns its own rules.
  */
 
-/** moduleName used for calls into the JavaScript runtime itself (console, JSON, Math, ...). */
-export const BUILTIN_MODULE = "builtin";
-
 /** Globals provided by the JS runtime (ECMAScript, Node.js and common web APIs). */
 export const JS_BUILTIN_GLOBALS = new Set([
   // ECMAScript
