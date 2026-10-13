@@ -1,0 +1,54 @@
+# files
+repos.py
+services.py
+use.py
+
+# symbols
+class   repos.py::BaseRepo  (L1)
+class   repos.py::UserRepo  (L9)
+class   services.py::AdminService  (L51)
+class   services.py::Audit  (L11)
+class   services.py::Mailer  (L6)
+class   services.py::UserService  (L19)
+fn      use.py::load  (L8)
+fn      use.py::make  (L4)
+fn      use.py::run  (L12)
+method  repos.py::BaseRepo._query  (L5)
+method  repos.py::BaseRepo.find  (L2)
+method  repos.py::UserRepo.active  (L10)
+method  services.py::AdminService.get  (L52)
+method  services.py::Audit.__init__  (L12)
+method  services.py::Audit.record  (L15)
+method  services.py::Mailer.send  (L7)
+method  services.py::UserService.__init__  (L22)
+method  services.py::UserService._format  (L39)
+method  services.py::UserService.create  (L43)
+method  services.py::UserService.get  (L31)
+method  services.py::UserService.ping  (L47)
+method  services.py::UserService.primary  (L28)
+
+# calls
+repos.py::BaseRepo.find -> repos.py::BaseRepo._query
+repos.py::UserRepo.active -> repos.py::BaseRepo.find
+services.py::AdminService.get -> services.py::UserService._format
+services.py::AdminService.get -> services.py::UserService.get
+services.py::UserService.__init__ -> services.py::Audit.__init__
+services.py::UserService.__init__ -> services.py::Mailer
+services.py::UserService.create -> repos.py::UserRepo
+services.py::UserService.create -> services.py::UserService.__init__
+services.py::UserService.get -> repos.py::BaseRepo.find
+services.py::UserService.get -> repos.py::UserRepo.active
+services.py::UserService.get -> services.py::Audit.record
+services.py::UserService.get -> services.py::Mailer.send
+services.py::UserService.get -> services.py::UserService._format
+services.py::UserService.ping -> services.py::Mailer
+services.py::UserService.ping -> services.py::Mailer.send
+use.py::load -> services.py::UserService.__init__
+use.py::make -> services.py::UserService.create
+use.py::run -> services.py::AdminService.get
+use.py::run -> services.py::UserService.get
+use.py::run -> services.py::UserService.ping
+use.py::run -> use.py::load
+use.py::run -> use.py::make
+
+# stats: calls=22 resolved=22 external=0 unresolved=0

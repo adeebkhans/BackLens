@@ -1,0 +1,33 @@
+# files
+app/__init__.py
+app/audit.py
+app/repo.py
+app/services.py
+app/util.py
+main.py
+
+# symbols
+fn      app/audit.py::log  (L1)
+fn      app/repo.py::save  (L1)
+fn      app/services.py::create_user  (L8)
+fn      app/services.py::helper  (L17)
+fn      app/services.py::inner  (L18)
+fn      app/util.py::slugify  (L1)
+fn      main.py::<anonymous@L9>  (L9)
+
+# calls
+app/services.py::create_user -> [external builtin] print
+app/services.py::create_user -> [external json] json.dumps
+app/services.py::create_user -> app/audit.py::log
+app/services.py::create_user -> app/repo.py::save
+app/services.py::create_user -> app/services.py::helper
+app/services.py::create_user -> app/util.py::slugify  x2
+app/services.py::helper -> [unresolved] name.upper
+app/services.py::helper -> app/services.py::inner
+app/services.py::inner -> app/repo.py::save
+main.py::<anonymous@L9> -> app/services.py::helper
+main.py::<top-level> -> [external builtin] sorted
+main.py::<top-level> -> app/services.py::create_user
+main.py::<top-level> -> app/services.py::helper
+
+# stats: calls=14 resolved=10 external=3 unresolved=1

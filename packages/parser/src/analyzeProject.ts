@@ -2,11 +2,13 @@ import path from "path";
 import { IR_VERSION, type IR, type LanguageAdapter } from "@backlens/ir";
 import { javascriptAdapter } from "./javascript/parseProject";
 import { languages, type LanguageId } from "./languages";
+import { pythonAdapter } from "./python/parseProject";
 import { listProjectFiles, toProjectPath } from "./shared/projectFiles";
 
 /** One adapter per entry of `languages`; the compiler reports a missing one. */
 const adapterByLanguage: Record<LanguageId, LanguageAdapter> = {
   javascript: javascriptAdapter,
+  python: pythonAdapter,
 };
 
 /** The adapters BackLens runs, in the order of `languages`. */

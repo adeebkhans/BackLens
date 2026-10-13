@@ -78,6 +78,17 @@ describe("analyzeProject", () => {
     await expect(analyzeProject(root)).rejects.toThrow(`currently analyzes: ${languages.map((l) => l.displayName).join(", ")}.`);
   });
 
+  it("analyzes JavaScript and Python files of one project together", async () => {
+    const root = tempProject({
+      "web/app.ts": "export function render() { format(); }\nfunction format() {}\n",
+      "api/main.py": "def handler():\n    return load()\n\n\ndef load():\n    return 1\n",
+    });
+    const ir = await analyzeProject(root);
+    expect(ir.language).toBe("javascript+python");
+    expect(ir.files).toEqual(["web/app.ts", "api/main.py"]);
+    expect(ir.calls.map((c) => c.to).sort()).toEqual(["fn:api/main.py:load", "fn:web/app.ts:format"]);
+  });
+
   it("keeps the other languages when one adapter fails, and warns about it", async () => {
     const root = tempProject({ "a.ts": "export function a() {}\n", "b.toy": "", "vendor/c.toy": "" });
     const broken: LanguageAdapter = {
