@@ -15,13 +15,15 @@ Used by:
 
 Key entry points:
 
-- `packages/ir/src/index.ts`
+- `packages/ir/src/index.ts` (types and conventions)
+- `packages/ir/src/ids.ts` (ID formats)
+- `packages/ir/src/validate.ts` (contract check for analyzer output)
 
 ## packages/parser
 
 Purpose:
 
-- Host the language adapters and turn projects into IR (JavaScript/TypeScript today).
+- Host the language adapters and turn projects into IR (JavaScript/TypeScript and Python).
 
 Used by:
 
@@ -31,10 +33,11 @@ Used by:
 Key entry points:
 
 - `packages/parser/src/index.ts` (`analyzeProject`, `parseProject`)
+- `packages/parser/src/languages.ts` (supported languages)
 - `packages/parser/src/analyzeProject.ts` (adapter registry)
 - `packages/parser/src/cli.ts` (writes `ir.json`)
-- `packages/parser/src/shared/` (file discovery, `.gitignore`)
-- `packages/parser/src/javascript/` (the JS/TS adapter: extraction, resolution, module resolution)
+- `packages/parser/src/shared/` (used by every adapter: file discovery, IDs, IR assembly, tree-sitter)
+- `packages/parser/src/javascript/`, `packages/parser/src/python/` (the adapters: extraction, resolution, module resolution)
 
 Details: [parser-design.md](parser-design.md)
 
