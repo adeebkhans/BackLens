@@ -1,0 +1,13 @@
+# files
+nested.ts
+
+# symbols
+fn      nested.ts::inner  (L2)
+fn      nested.ts::leaf  (L9)
+fn      nested.ts::outer  (L1)
+
+# calls
+nested.ts::inner -> nested.ts::leaf
+nested.ts::outer -> nested.ts::inner
+
+# stats: calls=2 resolved=2 external=0 unresolved=0

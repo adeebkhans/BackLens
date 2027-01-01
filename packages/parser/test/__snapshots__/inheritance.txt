@@ -1,0 +1,26 @@
+# files
+base.ts
+use.ts
+userRepo.ts
+
+# symbols
+class   base.ts::BaseRepo  (L1)
+class   userRepo.ts::UserRepo  (L3)
+fn      use.ts::listUsers  (L3)
+method  base.ts::BaseRepo.constructor  (L2)
+method  base.ts::BaseRepo.count  (L8)
+method  base.ts::BaseRepo.findAll  (L4)
+method  base.ts::BaseRepo.query  (L12)
+method  userRepo.ts::UserRepo.constructor  (L4)
+method  userRepo.ts::UserRepo.findActive  (L8)
+method  userRepo.ts::UserRepo.findAll  (L12)
+
+# calls
+base.ts::BaseRepo.findAll -> base.ts::BaseRepo.query
+use.ts::listUsers -> base.ts::BaseRepo.count
+use.ts::listUsers -> userRepo.ts::UserRepo.findActive
+userRepo.ts::UserRepo.constructor -> base.ts::BaseRepo.constructor
+userRepo.ts::UserRepo.findActive -> base.ts::BaseRepo.query
+userRepo.ts::UserRepo.findAll -> base.ts::BaseRepo.findAll
+
+# stats: calls=6 resolved=6 external=0 unresolved=0

@@ -11,9 +11,8 @@ Thanks for contributing.
 
 1. Install dependencies from repo root:
    - pnpm install
-2. Build parser and graph-store when needed:
-   - pnpm --filter parser build
-   - pnpm --filter graph-store build
+2. Build all packages (in dependency order: ir, then parser and graph-store, and so on):
+   - pnpm build
 
 ## Typical Local Workflow
 
@@ -30,11 +29,28 @@ Thanks for contributing.
 
 ## Extension Workflow
 
-1. Build extension assets:
+1. Build extension assets (rebuilds parser, graph-store and ir first):
    - pnpm --filter backlens compile
 2. Launch Extension Host in VS Code
 3. Run BackLens: Analyze Folder
 4. Open BackLens: Show Graph
+
+Packaging a VSIX (`vsce package`) runs `vscode:prepublish`, which rebuilds the workspace packages and the webview before bundling.
+
+## Tests
+
+Run from the repo root:
+
+- pnpm test: runs all package tests (vitest)
+- pnpm test:watch: re-runs tests on change
+- pnpm test:update: accepts changed snapshots
+
+Parser behaviour is covered by snapshot tests. Each folder in `packages/parser/fixtures/` (and each project in `examples/`) has a readable `.txt` snapshot of its resolved calls in `packages/parser/test/__snapshots__/`. When you change the parser:
+
+1. Run pnpm test and review the snapshot diff: every changed line should be an intended improvement.
+2. Accept it with pnpm test:update and commit the updated snapshots with your change.
+
+To cover a new pattern, add a small fixture folder for it. See [docs/parser-design.md](docs/parser-design.md) for how the parser works.
 
 ## Pull Requests
 

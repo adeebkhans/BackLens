@@ -1,0 +1,10 @@
+{
+  // Path aliases used by the app (comments and trailing commas are valid in tsconfig)
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@utils": ["src/utils/index.ts"],
+    },
+  },
+}

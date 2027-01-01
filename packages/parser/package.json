@@ -5,11 +5,12 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "node -r ts-node/register ./src/index.ts",
+    "dev": "node -r ts-node/register ./src/cli.ts",
     "build": "tsc -b",
-    "start": "node dist/index.js"
+    "start": "node dist/cli.js"
   },
   "dependencies": {
+    "@backlens/ir": "workspace:*",
     "@babel/parser": "^7.25.0",
     "@babel/traverse": "^7.25.0",
     "@babel/types": "^7.25.0"

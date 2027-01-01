@@ -1,0 +1,20 @@
+# files
+module.ts
+
+# symbols
+fn      module.ts::<anonymous@L14>  (L14)
+fn      module.ts::<anonymous@L3>  (L3)
+fn      module.ts::fetch  (L9)
+fn      module.ts::helper  (L2)
+fn      module.ts::named  (L4)
+fn      module.ts::outer  (L1)
+
+# calls
+module.ts::<anonymous@L14> -> module.ts::outer
+module.ts::<anonymous@L3> -> module.ts::helper
+module.ts::fetch -> module.ts::outer
+module.ts::outer -> [unresolved] forEach
+module.ts::outer -> [unresolved] map
+module.ts::outer -> module.ts::helper
+
+# stats: calls=6 resolved=4 external=0 unresolved=2

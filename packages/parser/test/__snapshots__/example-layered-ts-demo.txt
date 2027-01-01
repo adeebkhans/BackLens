@@ -1,0 +1,23 @@
+# files
+src/contracts/UserRepository.ts
+src/controllers/UserController.ts
+src/index.ts
+src/repositories/InMemoryUserRepository.ts
+src/services/UserService.ts
+
+# symbols
+class   src/controllers/UserController.ts::UserController  (L3)
+class   src/repositories/InMemoryUserRepository.ts::InMemoryUserRepository  (L3)
+class   src/services/UserService.ts::UserService  (L3)
+method  src/controllers/UserController.ts::UserController.constructor  (L4)
+method  src/controllers/UserController.ts::UserController.handleGetUser  (L6)
+method  src/repositories/InMemoryUserRepository.ts::InMemoryUserRepository.findById  (L4)
+method  src/services/UserService.ts::UserService.constructor  (L4)
+method  src/services/UserService.ts::UserService.getUserProfile  (L6)
+
+# calls
+src/controllers/UserController.ts::UserController.handleGetUser -> src/services/UserService.ts::UserService.getUserProfile
+src/index.ts::<top-level> -> src/controllers/UserController.ts::UserController.handleGetUser
+src/services/UserService.ts::UserService.getUserProfile -> src/repositories/InMemoryUserRepository.ts::InMemoryUserRepository.findById
+
+# stats: calls=3 resolved=3 external=0 unresolved=0

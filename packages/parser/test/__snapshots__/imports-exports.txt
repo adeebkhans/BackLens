@@ -1,0 +1,12 @@
+# files
+consumer.ts
+source.ts
+
+# symbols
+fn      consumer.ts::invoke  (L3)
+fn      source.ts::internalRun  (L1)
+
+# calls
+consumer.ts::invoke -> source.ts::internalRun
+
+# stats: calls=1 resolved=1 external=0 unresolved=0

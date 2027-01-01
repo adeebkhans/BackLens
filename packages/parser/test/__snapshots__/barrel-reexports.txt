@@ -1,0 +1,23 @@
+# files
+app.ts
+legacy/strings.ts
+lib/clock.ts
+lib/index.ts
+lib/math.ts
+lib/strings.ts
+
+# symbols
+fn      app.ts::main  (L3)
+fn      legacy/strings.ts::shout  (L2)
+fn      lib/clock.ts::currentTime  (L1)
+fn      lib/math.ts::add  (L1)
+fn      lib/strings.ts::shout  (L1)
+
+# calls
+app.ts::main -> [external builtin] String
+app.ts::main -> lib/clock.ts::currentTime
+app.ts::main -> lib/math.ts::add
+app.ts::main -> lib/strings.ts::shout
+lib/strings.ts::shout -> [unresolved] s.toUpperCase
+
+# stats: calls=5 resolved=3 external=1 unresolved=1

@@ -1,0 +1,15 @@
+{
+  "name": "@backlens/ir",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Language-neutral intermediate representation (IR) shared by BackLens analyzers and the graph store.",
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.2"
+  }
+}

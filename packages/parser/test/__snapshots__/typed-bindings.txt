@@ -1,0 +1,21 @@
+# files
+greeter.ts
+main.ts
+
+# symbols
+class   greeter.ts::Greeter  (L1)
+fn      main.ts::inner  (L14)
+fn      main.ts::viaAnnotation  (L7)
+fn      main.ts::viaNew  (L12)
+fn      main.ts::viaParam  (L3)
+method  greeter.ts::Greeter.greet  (L2)
+
+# calls
+main.ts::inner -> [unresolved] g.toUpperCase
+main.ts::viaAnnotation -> [unresolved] make
+main.ts::viaAnnotation -> greeter.ts::Greeter.greet
+main.ts::viaNew -> greeter.ts::Greeter.greet
+main.ts::viaNew -> main.ts::inner
+main.ts::viaParam -> greeter.ts::Greeter.greet
+
+# stats: calls=6 resolved=4 external=0 unresolved=2
