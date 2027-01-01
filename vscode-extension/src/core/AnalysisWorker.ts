@@ -11,6 +11,8 @@ export interface AnalysisResult {
   success: boolean;
   dbPath?: string;
   error?: string;
+  /** Problems that didn't stop the analysis, e.g. one language of the project failed */
+  warnings?: string[];
   stats?: {
     files: number;
     functions: number;
@@ -112,7 +114,7 @@ export class AnalysisWorker {
         if (msg.type === 'progress') {
           progress.report({ message: msg.message, increment: msg.increment });
         } else if (msg.type === 'complete') {
-          resolve({ success: true, dbPath, stats: msg.stats });
+          resolve({ success: true, dbPath, stats: msg.stats, warnings: msg.warnings });
         } else if (msg.type === 'error') {
           resolve({ success: false, error: msg.error });
         }

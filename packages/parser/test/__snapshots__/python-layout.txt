@@ -1,0 +1,20 @@
+# files
+services/worker/app/__init__.py
+services/worker/app/jobs.py
+services/worker/app/tasks.py
+src/shop/__init__.py
+src/shop/cart.py
+src/shop/pricing.py
+
+# symbols
+fn      services/worker/app/jobs.py::schedule  (L4)
+fn      services/worker/app/tasks.py::run  (L1)
+fn      src/shop/cart.py::checkout  (L4)
+fn      src/shop/pricing.py::total  (L1)
+
+# calls
+services/worker/app/jobs.py::schedule -> services/worker/app/tasks.py::run
+src/shop/cart.py::checkout -> src/shop/pricing.py::total
+src/shop/pricing.py::total -> [external builtin] sum
+
+# stats: calls=3 resolved=2 external=1 unresolved=0

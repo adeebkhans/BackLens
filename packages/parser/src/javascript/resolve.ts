@@ -1,7 +1,9 @@
-import { IR_VERSION, type IR, type IRCall, type IRClass, type IRFunction, type IRMethod } from "@backlens/ir";
+import { BUILTIN_MODULE, type IR } from "@backlens/ir";
 import type { CallShape, CallTarget, ClassFacts, FileFacts, LocalSymbol, ReturnTypeInfo } from "./facts";
+import { IRBuilder, UNRESOLVED, type CallOutcome as Outcome } from "../shared/irBuilder";
 import { toProjectPath } from "../shared/projectFiles";
-import { BUILTIN_MODULE, JS_BUILTIN_GLOBALS } from "./knowledge";
+import { JS_BUILTIN_GLOBALS } from "./knowledge";
+import { javascriptLanguage } from "./language";
 import type { ModuleResolver } from "./moduleResolver";
 
 /** What an exported or module-scope name ultimately refers to. */
@@ -19,9 +21,6 @@ type ModuleRef = { kind: "internal"; file: string } | { kind: "external"; module
 /** A project class to look methods up on, or a type that lives in a package. */
 type TypeTarget = { kind: "class"; id: string } | { kind: "external"; module: string } | null;
 
-type Outcome = { kind: "resolved"; id: string } | { kind: "external"; module: string } | { kind: "unresolved" };
-
-const UNRESOLVED: Outcome = { kind: "unresolved" };
 const MAX_DEPTH = 25;
 
 /** `lodash/debounce` -> `lodash`, `@scope/pkg/sub` -> `@scope/pkg` */
@@ -74,62 +73,18 @@ export class ProjectLinker {
   }
 
   toIR(): IR {
-    const functions: IRFunction[] = [];
-    const classes: IRClass[] = [];
-    const methods: IRMethod[] = [];
-    const calls: IRCall[] = [];
-
+    const ir = new IRBuilder(javascriptLanguage.id, this.rootBase);
     for (const facts of this.files.values()) {
-      functions.push(...facts.functions);
+      ir.addFile(facts);
       for (const cls of facts.classes) {
         const parent = this.superClass(cls.id);
-        classes.push({
-          id: cls.id,
-          name: cls.name,
-          file: cls.file,
-          start: cls.start,
-          end: cls.end,
-          ...(parent?.kind === "class" ? { extends: parent.id } : {}),
-        });
+        ir.addClass(cls, parent?.kind === "class" ? parent.id : null);
       }
-      methods.push(...facts.methods);
     }
-
-    const seen = new Set<string>();
     for (const facts of this.files.values()) {
-      for (const call of facts.calls) {
-        const outcome = this.resolveShape(facts, call, 0);
-        const placeholder = `placeholder::${facts.file}::${call.calleeName ?? "anonymous"}::${call.line}`;
-        const ir: IRCall = {
-          from: call.from,
-          to: outcome.kind === "resolved" ? outcome.id : placeholder,
-          type: call.type,
-          calleeName: call.calleeName,
-          receiver: call.receiver,
-          method: call.method,
-          resolved: outcome.kind === "resolved",
-          external: outcome.kind === "external",
-          moduleName: outcome.kind === "external" ? outcome.module : null,
-          framework: call.framework,
-          line: call.line,
-        };
-        const key = `${ir.from}::${ir.to}::${ir.calleeName ?? ""}::${ir.moduleName ?? ""}::${ir.external}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        calls.push(ir);
-      }
+      for (const call of facts.calls) ir.addCall(facts.file, call, this.resolveShape(facts, call, 0));
     }
-
-    return {
-      version: IR_VERSION,
-      language: "javascript",
-      functions,
-      classes,
-      methods,
-      calls,
-      files: Array.from(this.files.keys()),
-      sourceRoot: this.rootBase,
-    };
+    return ir.build();
   }
 
   /* ---------- Calls ---------- */

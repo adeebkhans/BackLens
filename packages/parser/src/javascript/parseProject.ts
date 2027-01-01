@@ -3,7 +3,7 @@ import type { IR, LanguageAdapter } from "@backlens/ir";
 import { listProjectFiles } from "../shared/projectFiles";
 import { extractFile } from "./extract";
 import type { FileFacts } from "./facts";
-import { isJavaScriptSource } from "./files";
+import { javascriptLanguage } from "./language";
 import { ModuleResolver } from "./moduleResolver";
 import { ProjectLinker } from "./resolve";
 
@@ -31,12 +31,10 @@ export async function analyzeJavaScript(root: string, files: string[]): Promise<
 /** Analyzes every JavaScript/TypeScript file of a project (honoring .gitignore). */
 export async function parseProject(rootPath: string): Promise<IR> {
   const root = path.resolve(rootPath);
-  return analyzeJavaScript(root, listProjectFiles(root).filter(isJavaScriptSource));
+  return analyzeJavaScript(root, listProjectFiles(root).filter(javascriptLanguage.handles));
 }
 
 export const javascriptAdapter: LanguageAdapter = {
-  id: "javascript",
-  displayName: "JavaScript/TypeScript",
-  handles: isJavaScriptSource,
+  ...javascriptLanguage,
   analyze: analyzeJavaScript,
 };

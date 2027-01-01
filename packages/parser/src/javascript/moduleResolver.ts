@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { SOURCE_EXTENSIONS } from "./files";
+import { SOURCE_EXTENSIONS } from "./language";
 
 export type ModuleResolution =
   | { kind: "internal"; absPath: string }

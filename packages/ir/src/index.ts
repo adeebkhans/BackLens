@@ -1,8 +1,8 @@
 /**
  * BackLens IR (Intermediate Representation).
  *
- * The IR is the contract between language analyzers (packages/parser today,
- * other language adapters later) and the graph store. An analyzer reads a
+ * The IR is the contract between language analyzers (the adapters in
+ * packages/parser) and the graph store. An analyzer reads a
  * project and emits one IR document; the graph store turns it into nodes and
  * edges without knowing anything about the source language.
  *
@@ -13,10 +13,16 @@
  *     class     class:<file>:<ClassName>          e.g. class:src/user.ts:UserService
  *     method    class:<file>:<ClassName>.<name>   e.g. class:src/user.ts:UserService.create
  *   A `#<n>` suffix disambiguates duplicates inside one file.
+ *   Names of nested symbols are joined with dots: outer.inner, User.Meta.save
  * - A call made outside any function uses `<file>:TOPLEVEL` as its `from`.
  * - Unresolved and external call targets use a placeholder `to`:
  *     placeholder::<file>::<calleeName>::<line>
+ *
+ * ids.ts builds and parses these IDs; validate.ts checks a document against the contract.
  */
+
+export * from "./ids";
+export { validateIR } from "./validate";
 
 /** Bumped whenever the IR shape or its semantics change. */
 export const IR_VERSION = 2;
@@ -92,19 +98,27 @@ export type IR = {
   files: string[];
   /** Absolute path of the analyzed project root (for rehydrating relative paths). */
   sourceRoot?: string;
+  /** Problems to show the user, e.g. a language whose analysis failed while others succeeded. */
+  warnings?: string[];
 };
+
+/** What BackLens needs to know about a language before analyzing it. Must be cheap to load. */
+export interface LanguageInfo {
+  /** Stable identifier, used as the IR `language`, e.g. "javascript". */
+  id: string;
+  /** Human-readable name for messages, e.g. "JavaScript/TypeScript". */
+  displayName: string;
+  /** File names that mark a project root, e.g. "package.json". */
+  projectMarkers: readonly string[];
+  /** Whether this language's analyzer takes the file, decided from its project-relative path (forward slashes). */
+  handles(file: string): boolean;
+}
 
 /**
  * A language analyzer. BackLens lists the project's files once (honoring .gitignore),
  * gives each file to the first adapter that handles it, and merges the resulting IR.
  */
-export interface LanguageAdapter {
-  /** Stable identifier, used as the IR `language`, e.g. "javascript". */
-  id: string;
-  /** Human-readable name for messages, e.g. "JavaScript/TypeScript". */
-  displayName: string;
-  /** Whether this adapter analyzes the file (decided from its path). */
-  handles(filePath: string): boolean;
+export interface LanguageAdapter extends LanguageInfo {
   /** Analyzes the given files (absolute paths) of the project rooted at `root`. */
   analyze(root: string, files: string[]): Promise<IR>;
 }

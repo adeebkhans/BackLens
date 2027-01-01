@@ -11,6 +11,15 @@ import { analyzeProject } from '@backlens/parser';
 import { buildGraph } from '@backlens/graph-store/dist/core-ir-processor/buildGraph';
 import { saveGraphWasm } from '@backlens/graph-store/dist/persistence/saveToDB';
 
+/**
+ * Sends the final message, then closes the channel so the process ends on its own.
+ * Calling process.exit() here crashes now and then on Windows, where WASM threads are still
+ * running, and could cut off the message.
+ */
+function finish(message: object) {
+  process.send?.(message, () => process.disconnect());
+}
+
 process.on('message', async (msg: any) => {
   if (msg.type !== 'start') { return; }
 
@@ -33,8 +42,9 @@ process.on('message', async (msg: any) => {
     // Use WASM-based SQLite
     await saveGraphWasm(graph, dbPath);
 
-    process.send?.({
+    finish({
       type: 'complete',
+      warnings: ir.warnings,
       stats: {
         files: ir.files.length,
         functions: ir.functions.length,
@@ -45,10 +55,8 @@ process.on('message', async (msg: any) => {
     });
   } catch (err: any) {
     console.error('Worker error:', err);
-    process.send?.({ type: 'error', error: err.message || String(err) });
+    finish({ type: 'error', error: err.message || String(err) });
   }
-
-  process.exit(0);
 });
 
 // Handle uncaught errors

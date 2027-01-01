@@ -1,5 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
+// Only the language list (not '@backlens/parser', which would bundle every analyzer into the extension host)
+import { languages } from '@backlens/parser/dist/languages';
 
 /**
  * Defines the structure of a detected project root
@@ -7,17 +9,14 @@ import * as path from 'path';
 export interface DetectedRoot {
   path: string;
   name: string;
-  type: 'node' | 'python' | 'go' | 'rust' | 'unknown';
+  type: string; // display name of the language the marker belongs to
   marker: string;
 }
 
-const MARKERS: Record<string, 'node' | 'python' | 'go' | 'rust'> = {
-  'package.json': 'node',
-  'requirements.txt': 'python',
-  'pyproject.toml': 'python',
-  'go.mod': 'go',
-  'Cargo.toml': 'rust'
-};
+/** Marker file name -> language display name, for every language BackLens can analyze */
+const MARKERS = new Map<string, string>(
+  languages.flatMap((language) => language.projectMarkers.map((marker) => [marker, language.displayName] as const))
+);
 
 const IGNORE_DIRS = new Set([
   'node_modules',
@@ -54,11 +53,12 @@ export class ProjectDetector {
 
       // Check for marker files at this level
       for (const entry of entries) {
-        if (entry.isFile() && MARKERS[entry.name]) {
+        const type = entry.isFile() ? MARKERS.get(entry.name) : undefined;
+        if (type) {
           results.push({
             path: dir,
             name: path.basename(dir),
-            type: MARKERS[entry.name],
+            type,
             marker: entry.name
           });
           return;
@@ -81,6 +81,9 @@ export class ProjectDetector {
    * 
    * Logic: If user clicked 'src/components', we want the parent 'my-app' (where package.json is)
    * If we analyze just 'components', imports like "src/utils" will break
+   *
+   * The search ends at the repository root, so a marker above the repository
+   * (e.g. a package.json in the home folder) is never picked up.
    */
   static findNearestRoot(startPath: string): DetectedRoot | null {
     let current = path.normalize(startPath);
@@ -88,15 +91,18 @@ export class ProjectDetector {
 
     // Keep going up until we hit the top of the drive
     while (current !== root) {
-      for (const marker of Object.keys(MARKERS)) {
+      for (const [marker, type] of MARKERS) {
         if (fs.existsSync(path.join(current, marker))) {
           return {
             path: current,
             name: path.basename(current),
-            type: MARKERS[marker],
+            type,
             marker
           };
         }
+      }
+      if (fs.existsSync(path.join(current, '.git'))) {
+        return null;
       }
       current = path.dirname(current);
     }

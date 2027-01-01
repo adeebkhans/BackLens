@@ -1,3 +1,4 @@
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { ProjectRegistry } from '../core/ProjectRegistry';
 import { ProjectDetector } from '../core/ProjectDetector';
@@ -74,8 +75,9 @@ export async function analyzeFolder(
             }
             detectedRoot = picked.root;
           } else {
-            vscode.window.showErrorMessage('No valid project root found (looking for package.json, etc.)');
-            return;
+            // No project file (e.g. a folder of scripts): analyze the folder itself.
+            // The analysis reports an error if it has no supported source files.
+            detectedRoot = { path: folderPath!, name: path.basename(folderPath!), type: '', marker: '' };
           }
         }
 
@@ -96,6 +98,9 @@ export async function analyzeFolder(
         if (!result.success) {
           vscode.window.showErrorMessage(`Analysis failed: ${result.error}`);
           return;
+        }
+        for (const warning of result.warnings ?? []) {
+          vscode.window.showWarningMessage(`BackLens: ${warning}`);
         }
 
         stage = 'registering project';

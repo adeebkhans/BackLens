@@ -10,10 +10,12 @@
     "start": "node dist/cli.js"
   },
   "dependencies": {
-    "@backlens/ir": "workspace:*",
     "@babel/parser": "^7.25.0",
     "@babel/traverse": "^7.25.0",
-    "@babel/types": "^7.25.0"
+    "@babel/types": "^7.25.0",
+    "@backlens/ir": "workspace:*",
+    "tree-sitter-python": "^0.25.0",
+    "web-tree-sitter": "^0.26.13"
   },
   "devDependencies": {
     "@types/babel-types": "^7.0.11",

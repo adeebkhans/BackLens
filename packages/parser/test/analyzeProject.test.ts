@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { IR, LanguageAdapter } from "@backlens/ir";
-import { analyzeProject, listProjectFiles, mergeIR, NoSupportedFilesError, parseProject } from "../src/index";
+import { analyzeProject, builtInAdapters, languages, listProjectFiles, mergeIR, NoSupportedFilesError, parseProject } from "../src/index";
 
 const tempDirs: string[] = [];
 function tempProject(files: Record<string, string>): string {
@@ -73,9 +73,37 @@ describe("analyzeProject", () => {
   });
 
   it("explains when no adapter supports the project", async () => {
-    const root = tempProject({ "app/main.py": "def main():\n    pass\n" });
+    const root = tempProject({ "notes.txt": "" });
     await expect(analyzeProject(root)).rejects.toThrow(NoSupportedFilesError);
-    await expect(analyzeProject(root)).rejects.toThrow(/currently analyzes: JavaScript\/TypeScript/);
+    await expect(analyzeProject(root)).rejects.toThrow(`currently analyzes: ${languages.map((l) => l.displayName).join(", ")}.`);
+  });
+
+  it("analyzes JavaScript and Python files of one project together", async () => {
+    const root = tempProject({
+      "web/app.ts": "export function render() { format(); }\nfunction format() {}\n",
+      "api/main.py": "def handler():\n    return load()\n\n\ndef load():\n    return 1\n",
+    });
+    const ir = await analyzeProject(root);
+    expect(ir.language).toBe("javascript+python");
+    expect(ir.files).toEqual(["web/app.ts", "api/main.py"]);
+    expect(ir.calls.map((c) => c.to).sort()).toEqual(["fn:api/main.py:load", "fn:web/app.ts:format"]);
+  });
+
+  it("keeps the other languages when one adapter fails, and warns about it", async () => {
+    const root = tempProject({ "a.ts": "export function a() {}\n", "b.toy": "", "vendor/c.toy": "" });
+    const broken: LanguageAdapter = {
+      id: "toy",
+      displayName: "Toy",
+      projectMarkers: [],
+      handles: (file) => file.endsWith(".toy") && !file.startsWith("vendor/"), // paths are project-relative
+      analyze: async () => {
+        throw new Error("grammar missing");
+      },
+    };
+    const ir = await analyzeProject(root, [broken, ...builtInAdapters]);
+    expect(ir.functions.map((f) => f.id)).toEqual(["fn:a.ts:a"]);
+    expect(ir.warnings).toEqual(["Toy analysis failed, 1 file(s) skipped: grammar missing"]);
+    await expect(analyzeProject(root, [broken])).rejects.toThrow("Toy analysis failed, 1 file(s) skipped: grammar missing");
   });
 
   it("gives each file to the first adapter that handles it and merges the results", async () => {
@@ -84,6 +112,7 @@ describe("analyzeProject", () => {
     const fakeAdapter = (id: string, ext: string): LanguageAdapter => ({
       id,
       displayName: id,
+      projectMarkers: [],
       handles: (file) => file.endsWith(ext) || (id === "greedy" && file.endsWith(".py")),
       analyze: async (_root, files) => {
         seen[id] = files.map((f) => path.basename(f));

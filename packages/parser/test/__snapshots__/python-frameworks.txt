@@ -1,0 +1,30 @@
+# files
+api.py
+app.py
+db.py
+views.py
+
+# symbols
+fn      api.py::get_service  (L6)
+fn      api.py::items  (L11)
+fn      app.py::list_users  (L12)
+fn      db.py::query  (L1)
+fn      views.py::profile  (L4)
+
+# calls
+api.py::<top-level> -> [external fastapi] APIRouter  {framework: fastapi}
+api.py::<top-level> -> [external fastapi] Depends  {framework: fastapi}
+api.py::items -> [external builtin] service.keys
+api.py::items -> [external fastapi] router.get  {framework: fastapi}
+app.py::<top-level> -> [external flask] Flask  {framework: flask}
+app.py::<top-level> -> [external flask] app.run  {framework: flask}
+app.py::list_users -> [external flask] app.route  {framework: flask}
+app.py::list_users -> [external flask] jsonify  {framework: flask}
+app.py::list_users -> [external os] os.environ.get
+app.py::list_users -> [external requests] requests.get
+app.py::list_users -> [external requests] requests.get().json
+app.py::list_users -> db.py::query
+views.py::profile -> [external django] render  {framework: django}
+views.py::profile -> [unresolved] request.user.get_username  {framework: django}
+
+# stats: calls=14 resolved=1 external=12 unresolved=1

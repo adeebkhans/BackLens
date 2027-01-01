@@ -40,7 +40,7 @@ BackLens helps you quickly answer practical architecture questions:
 It is designed for understanding unfamiliar repositories and reducing time spent tracing call flows manually.
 
 ## Features
-- JS/TS parser with object-aware extraction (functions, classes, methods, calls)
+- JavaScript/TypeScript and Python analyzers with object-aware extraction (functions, classes, methods, calls) and cross-file call resolution
 - Graph-store query engine with transitive traversals, hotspots, and path queries
 - Core REST API for graph operations
 - Interactive 3-panel web UI (search, hotspots, inspector, expansion)
@@ -73,17 +73,18 @@ Current UI snapshots:
 </table>
 
 ## Supported Languages / Scope
-Current strongest support:
+Supported languages:
 
-- TypeScript
-- JavaScript
-- TSX / JSX parsing support
+- TypeScript and JavaScript (including TSX / JSX)
+- Python (including Flask, FastAPI and Django projects)
+
+Projects that mix them are analyzed together into one graph.
 
 Current focus:
 
-- backend-oriented JS/TS repositories
+- backend-oriented repositories
 
-BackLens does not currently claim first-class analysis support for Python, Go, or Rust.
+Go and Rust are not supported yet.
 
 See [docs/limitations.md](docs/limitations.md) for details and caveats.
 
@@ -160,7 +161,7 @@ BackLens performs static analysis and has expected limits.
 
 Current limitations include:
 
-- JS/TS ecosystems are best supported in the current version.
+- JavaScript/TypeScript and Python are supported; other languages are not yet.
 - Dynamic runtime patterns may not fully resolve.
 - Framework magic may appear as external or unresolved in some repositories.
 

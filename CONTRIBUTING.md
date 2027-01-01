@@ -50,7 +50,7 @@ Parser behaviour is covered by snapshot tests. Each folder in `packages/parser/f
 1. Run pnpm test and review the snapshot diff: every changed line should be an intended improvement.
 2. Accept it with pnpm test:update and commit the updated snapshots with your change.
 
-To cover a new pattern, add a small fixture folder for it. See [docs/parser-design.md](docs/parser-design.md) for how the parser works.
+To cover a new pattern, add a small fixture folder for it. See [docs/parser-design.md](docs/parser-design.md) for how the parser works, and its [Adding a language](docs/parser-design.md#adding-a-language) section to support a new one.
 
 ## Pull Requests
 
